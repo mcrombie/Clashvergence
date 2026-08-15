@@ -23,11 +23,13 @@ def create_factions(
     starting_treasury=DEFAULT_STARTING_TREASURY,
     naming_seed="default",
     language_family_overrides=None,
+    allow_ai_naming: bool | None = None,
 ):
     identities = generate_faction_identities(
         num_factions,
         naming_seed=naming_seed,
         language_family_overrides=language_family_overrides,
+        allow_ai_naming=allow_ai_naming,
     )
 
     factions = {}

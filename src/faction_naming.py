@@ -1033,6 +1033,7 @@ def generate_faction_identity(
     existing_culture_names: list[str] | None = None,
     language_families: list[dict] | None = None,
     language_family_override: dict | None = None,
+    allow_ai_naming: bool | None = None,
 ) -> FactionIdentity:
     existing_culture_names = existing_culture_names or []
     assigned_family = language_family_override or _get_assigned_language_family(
@@ -1061,7 +1062,7 @@ def generate_faction_identity(
         )
     blocked = REAL_NAME_BLOCKLIST + existing_culture_names
     ai_candidate = None
-    if default_culture_name is None:
+    if default_culture_name is None and allow_ai_naming is not False:
         ai_candidate = _generate_ai_culture_name(
             index=index,
             naming_seed=naming_seed,
@@ -1108,6 +1109,7 @@ def generate_faction_identities(
     num_factions: int,
     naming_seed: str = "default",
     language_family_overrides: dict[str, dict] | None = None,
+    allow_ai_naming: bool | None = None,
 ) -> list[FactionIdentity]:
     identities = []
     existing_culture_names: list[str] = []
@@ -1125,6 +1127,7 @@ def generate_faction_identities(
             existing_culture_names=existing_culture_names,
             language_families=language_families,
             language_family_override=language_family_override,
+            allow_ai_naming=allow_ai_naming,
         )
         display_key = " ".join(identity.display_name.lower().split())
         if display_key in existing_display_names:

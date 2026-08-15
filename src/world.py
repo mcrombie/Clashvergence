@@ -141,6 +141,7 @@ def create_world(
     num_factions=4,
     map_generation_config=None,
     seed: str | None = None,
+    allow_ai_faction_naming: bool | None = None,
 ) -> WorldState:
     resolved_map_generation_config = dict(map_generation_config or {})
     if seed is not None and "seed" not in resolved_map_generation_config:
@@ -159,6 +160,7 @@ def create_world(
         num_factions=num_factions,
         naming_seed=naming_seed,
         language_family_overrides=map_definition.get("faction_language_families"),
+        allow_ai_naming=allow_ai_faction_naming,
     )
     owner_name_map = {
         faction.internal_id: faction_name

@@ -1,0 +1,19 @@
+FROM python:3.14-slim
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    CLASHVERGENCE_DEMO_HOST=0.0.0.0
+
+WORKDIR /app
+
+COPY requirements-demo.txt ./
+RUN pip install --no-cache-dir --requirement requirements-demo.txt \
+    && addgroup --system clashvergence \
+    && adduser --system --ingroup clashvergence clashvergence
+
+COPY --chown=clashvergence:clashvergence src ./src
+
+USER clashvergence
+EXPOSE 18766
+
+CMD ["python", "-m", "src.demo_server"]

@@ -2,6 +2,9 @@
 
 Clashvergence is a simulation-first project about how polities grow, compete, consolidate, fragment, and adapt across a map. The goal is not to build a fair strategy game and then layer realism on top. The goal is to model interacting geopolitical, economic, social, and environmental pressures first, then see what kinds of histories emerge.
 
+The browser-facing, ephemeral simulation and faction-history service is
+documented in [DEMO_API.md](DEMO_API.md).
+
 ## Release Status
 
 Current target release:

@@ -1,0 +1,6 @@
+**
+!.dockerignore
+!Dockerfile.demo
+!requirements-demo.txt
+!src/
+!src/*.py
