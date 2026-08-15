@@ -1,0 +1,32 @@
+services:
+  - type: web
+    name: clashvergence-demo
+    runtime: docker
+    plan: starter
+    region: virginia
+    numInstances: 1
+    autoDeployTrigger: off
+
+    dockerfilePath: ./Dockerfile.demo
+    dockerContext: .
+    healthCheckPath: /healthz
+    renderSubdomainPolicy: enabled
+
+    domains:
+      - clashvergence.mcrombie.com
+
+    envVars:
+      - key: CLASHVERGENCE_ENABLE_AI_INTERPRETATION
+        value: "1"
+      - key: CLASHVERGENCE_DEMO_ALLOWED_ORIGINS
+        value: https://mcrombie.com,https://www.mcrombie.com
+      - key: CLASHVERGENCE_DEMO_ALLOW_INSECURE_NO_PROXY_SECRET
+        value: "0"
+      - key: CLASHVERGENCE_AI_MODEL
+        value: gpt-5.5
+      - key: CLASHVERGENCE_DEMO_AI_TIMEOUT_SECONDS
+        value: "60"
+      - key: CLASHVERGENCE_DEMO_PROXY_SECRET
+        sync: false
+      - key: OPENAI_API_KEY
+        sync: false
