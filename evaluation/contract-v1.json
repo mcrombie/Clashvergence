@@ -1,0 +1,426 @@
+{
+  "schema": "clashvergence.evaluation_contract/1",
+  "contract_id": "clashvergence-core-evaluation-v1",
+  "status": "frozen",
+  "implementation_base_commit": "2ccb075f953adad3289c92f405d43fbb2f63ea2f",
+  "seed_list": [
+    "clash-eval-0001",
+    "clash-eval-0002",
+    "clash-eval-0003",
+    "clash-eval-0004",
+    "clash-eval-0005"
+  ],
+  "run_identity": {
+    "runs_of_record_require_clean_tree": true,
+    "commit_algorithm": "git-rev-parse-HEAD",
+    "implementation_base_relation": "ancestor-or-equal-of-producing-head",
+    "producing_commit_binding": "materialized-contract.repository.commit",
+    "contract_source_rule": "inside-repository-tracked-at-producing-head-and-byte-identical",
+    "declared_committed_input_rule": "inside-repository-tracked-at-producing-head-and-byte-identical",
+    "live_external_side_effect_rule": "run-of-record-only",
+    "revalidation_observations": [
+      "producing-head-unchanged",
+      "run-of-record-working-tree-clean",
+      "contract-bytes-identical-to-producing-head",
+      "each-declared-input-bytes-identical-to-producing-head"
+    ],
+    "dirty_diagnostic_stability_rule": "same-producing-head-and-unchanged-working-tree-fingerprint-and-source-bytes",
+    "pre_measurement_execution_revalidation_point": "immediately-before-suite-or-worker-launch",
+    "pre_external_side_effect_revalidation_points": [
+      "before-pricing-manifest-load",
+      "immediately-before-each-provider-attempt"
+    ],
+    "final_seal_revalidation_point": "immediately-before-result-and-manifest-write",
+    "provenance_drift_terminal_status": "invalid",
+    "config_hash_algorithm": "sha256-canonical-json-utf8-lf",
+    "contract_hash_algorithm": "sha256-file-bytes",
+    "artifact_hash_algorithm": "sha256-file-bytes",
+    "dirty_diagnostic_runs_allowed": true,
+    "dirty_diagnostic_runs_are_runs_of_record": false
+  },
+  "determinism": {
+    "result": "pass-or-fail-per-seed-and-config",
+    "replicas_per_case": 3,
+    "python_hash_seeds": ["11", "22", "33"],
+    "compare_split_resume": true,
+    "split_turn": 125,
+    "artifacts": [
+      "final_state.json",
+      "turn_digests.jsonl",
+      "results.txt",
+      "chronicle.txt",
+      "interpretive_narrative_input.json",
+      "simulation_view.html"
+    ],
+    "configs": [
+      {
+        "id": "static-37-regions-4-factions",
+        "map_name": "thirty_seven_region_ring",
+        "map_file": null,
+        "num_factions": 4,
+        "turns": 250,
+        "randomize_order": true,
+        "map_generation_config": null
+      },
+      {
+        "id": "generated-96-regions-8-factions",
+        "map_name": "generated_continent",
+        "map_file": null,
+        "num_factions": 8,
+        "turns": 250,
+        "randomize_order": true,
+        "map_generation_config": {
+          "style": "continent",
+          "region_count": 96,
+          "landmass_count": 1,
+          "water_level": 0.26,
+          "river_count": 4,
+          "mountain_spines": 2,
+          "climate_mode": "varied",
+          "resource_richness": 1.0,
+          "chokepoint_density": 0.45,
+          "terrain_diversity": 0.65,
+          "start_strategy": "balanced"
+        }
+      }
+    ],
+    "byte_contract": {
+      "json": "UTF-8, LF terminated, sorted object keys, compact separators, finite JSON numbers",
+      "text": "UTF-8 with LF line endings",
+      "pass_condition": "every declared artifact is present and byte-identical across all fresh-process replicas and the split-resume replica",
+      "tolerance": null,
+      "missing_artifact_result": "fail",
+      "crash_result": "fail"
+    }
+  },
+  "invariants": {
+    "result": "exact-residual-violations",
+    "python_hash_seed": "0",
+    "integer_exact": true,
+    "epsilon": 0,
+    "resource_milliunits_per_unit": 1000,
+    "currency_milliunits_per_unit": 1000,
+    "allowed_causes": [
+      "external-arrival",
+      "demographic-net",
+      "combat-loss",
+      "shock-loss",
+      "unrest-crisis-loss",
+      "secession-loss",
+      "migration",
+      "expansion-transfer",
+      "ownership-transfer",
+      "production",
+      "consumption",
+      "spoilage",
+      "overflow",
+      "capacity-clip",
+      "abandonment-discard",
+      "stockpile-fill",
+      "stockpile-draw",
+      "military-consumption",
+      "income",
+      "minted-grant",
+      "cost",
+      "penalty",
+      "maintenance",
+      "treasury-transfer",
+      "refund",
+      "retirement-sink",
+      "quantization",
+      "growth",
+      "decay",
+      "diffusion",
+      "development",
+      "export",
+      "import"
+    ],
+    "cause_sign_rules": {
+      "population-ledger": {
+        "positive": ["external-arrival"],
+        "negative": ["combat-loss", "shock-loss", "unrest-crisis-loss", "secession-loss"],
+        "signed": ["demographic-net"],
+        "paired": ["migration", "expansion-transfer"]
+      },
+      "local-food-ledger": {
+        "positive": ["production"],
+        "negative": ["consumption", "spoilage", "overflow", "capacity-clip", "abandonment-discard"],
+        "signed": ["quantization"]
+      },
+      "faction-stockpile-ledger": {
+        "positive": ["stockpile-fill"],
+        "negative": ["stockpile-draw", "spoilage", "capacity-clip", "military-consumption"],
+        "signed": ["quantization"]
+      },
+      "resource-endowment-integrity": {
+        "positive": ["growth", "diffusion", "development"],
+        "negative": ["decay"]
+      },
+      "treasury-ledger": {
+        "positive": ["income", "minted-grant", "refund"],
+        "negative": ["cost", "penalty", "maintenance", "retirement-sink"],
+        "signed": ["quantization"],
+        "paired": ["treasury-transfer"]
+      }
+    },
+    "definitions": [
+      {
+        "id": "population-ledger",
+        "unit": "people",
+        "equation": "closing_population = opening_population + external_arrivals + demographic_net - combat_losses - shock_losses - unrest_crisis_losses - secession_losses + migration_in - migration_out + expansion_transfer_in - expansion_transfer_out",
+        "scope": "each region-turn and the world-turn aggregate",
+        "transfer_rule": "migration and expansion postings must pair by transfer_id for the same integer amount; ownership change carries the region population between owner accounts but does not change world population",
+        "structural_rules": [
+          "population is a nonnegative integer",
+          "each nonempty ethnicity count map contains nonnegative integers summing exactly to region population",
+          "each nonempty religion count map contains nonnegative integers summing exactly to region population"
+        ]
+      },
+      {
+        "id": "territory-partition",
+        "unit": "regions",
+        "equation": "initial_region_id_set = closing_region_id_set and total_regions = unowned_regions + sum(faction_owned_regions)",
+        "scope": "every turn boundary",
+        "transfer_rule": "each ownership change is one debit from the previous owner and one credit to the new owner for the same region_id; UNOWNED is an explicit owner account",
+        "structural_rules": [
+          "each region has exactly one owner token",
+          "owner token is UNOWNED or an extant faction key",
+          "region topology hash is unchanged after initialization"
+        ]
+      },
+      {
+        "id": "resource-endowment-integrity",
+        "unit": "resource-specific milliunits",
+        "equation": "fixed_endowments, wild_endowments, and suitability equal their initialized values for every region and resource type",
+        "established_capacity_equation": "closing_established = opening_established + growth + diffusion + development - decay",
+        "scope": "every region-resource-turn",
+        "structural_rules": [
+          "zero <= established_capacity <= suitability",
+          "resource types are never summed into a heterogeneous total"
+        ]
+      },
+      {
+        "id": "local-food-ledger",
+        "unit": "food milliunits",
+        "equation": "closing_stored_food = opening_stored_food + produced - satisfied_consumption - spoilage - overflow - capacity_clip - abandonment_discard",
+        "scope": "every region-turn",
+        "structural_rules": ["closing stock is nonnegative"]
+      },
+      {
+        "id": "faction-stockpile-ledger",
+        "unit": "resource-specific milliunits",
+        "equation": "closing_stock = opening_stock + stockpile_fill - stockpile_draw - spoilage - capacity_clip - military_consumption",
+        "scope": "every faction-resource-turn, separately for grain, copper, iron, salt, provisions, and weapons",
+        "structural_rules": ["closing stock is nonnegative", "resource types are never summed"]
+      },
+      {
+        "id": "trade-pairing",
+        "unit": "resource-specific milliunits",
+        "equation": "for each transfer_id and resource type, exporter debit + importer credit = 0",
+        "scope": "every completed trade transaction",
+        "transfer_rule": "each resource transfer has exactly one exporter debit and one importer credit for the same amount, resource type, and transfer_id"
+      },
+      {
+        "id": "treasury-ledger",
+        "unit": "currency milliunits",
+        "equation": "closing_treasury = opening_treasury + income + minted_grants + refunds - costs - penalties - maintenance + transfer_in - transfer_out - retirement_sink",
+        "scope": "every extant faction and nested subfaction stored balance per turn; named grants and sinks cross the system boundary explicitly because v1 has no stored escrow or system-balance object",
+        "transfer_rule": "tribute, peace, inheritance, and subfaction transfers pair by transfer_id for exactly equal amounts"
+      }
+    ],
+    "configs": [
+      {
+        "id": "static-long-run",
+        "map_name": "thirty_seven_region_ring",
+        "map_file": null,
+        "num_factions": 4,
+        "turns": 1000,
+        "randomize_order": true,
+        "map_generation_config": null
+      },
+      {
+        "id": "azhora-scenario-4-long-run",
+        "map_name": "azhora_scenario4",
+        "map_file": "experiments/azhora_scenario4.cmap.json",
+        "num_factions": 16,
+        "turns": 1000,
+        "randomize_order": true,
+        "map_generation_config": null
+      }
+    ],
+    "declared_executed_turn_denominator": 10000,
+    "violation_rate_formula": "1000 * violation_occurrences / completed_audited_turns",
+    "occurrence_identity": ["seed", "turn", "invariant_id", "account", "resource_type", "region_id"],
+    "required_violation_fields": [
+      "seed",
+      "config_id",
+      "turn",
+      "phase",
+      "invariant_id",
+      "faction",
+      "region_id",
+      "resource_type",
+      "opening",
+      "postings",
+      "closing",
+      "residual"
+    ],
+    "pass_condition": "zero residuals, zero structural violations, and every transfer pair balances exactly",
+    "missing_audit_data_result": "invalid-run"
+  },
+  "performance": {
+    "result": "descriptive-only",
+    "seed": "clash-perf-v1",
+    "python_hash_seed": "0",
+    "process_isolation": "one fresh process per repetition",
+    "warmup_turns": 25,
+    "repetitions_per_cell": 5,
+    "turns_per_repetition": 250,
+    "clock": "time.perf_counter_ns",
+    "timing_boundary": {
+      "elapsed_definition": "sum of per-successful-turn intervals measured immediately around the normal turn function",
+      "start": "immediately before each measured normal turn",
+      "end": "immediately after that normal turn returns successfully",
+      "failed_turn_interval": "excluded",
+      "active_faction_count_observation": "excluded-after-each-turn-interval"
+    },
+    "turns_per_second_formula": "measured_turns / elapsed_wall_seconds",
+    "aggregation": "report every repetition plus median per cell",
+    "generated_map_config_base": {
+      "style": "continent",
+      "landmass_count": 1,
+      "water_level": 0.26,
+      "river_count": 4,
+      "mountain_spines": 2,
+      "climate_mode": "varied",
+      "resource_richness": 1.0,
+      "chokepoint_density": 0.45,
+      "terrain_diversity": 0.65,
+      "start_strategy": "balanced"
+    },
+    "map_scaling_axis": {
+      "region_counts": [24, 48, 96],
+      "fixed_faction_count": 4,
+      "map_name": "generated_continent"
+    },
+    "faction_scaling_axis": {
+      "faction_counts": [2, 4, 8, 16],
+      "fixed_region_count": 96,
+      "map_name": "generated_continent"
+    },
+    "scaling_classification": {
+      "ratio_formula": "median_runtime_at_doubled_input / median_runtime_at_previous_input",
+      "linear_or_better": "every adjacent doubling ratio <= 2.0",
+      "worse_than_linear": "any adjacent doubling ratio > 2.0",
+      "failed_or_missing_cell": "uncomputable"
+    },
+    "memory": {
+      "map_name": "thirty_seven_region_ring",
+      "num_factions": 4,
+      "turns": 1000,
+      "process_repetitions": 3,
+      "aggregation": "report every repetition and the median of each available completed-process metric with its observed denominator",
+      "sample_every_turns": 10,
+      "baseline": {
+        "metric": "baseline_rss_bytes",
+        "turn": 0,
+        "gc_collections_before_sample": 2,
+        "sample_phase": "post_stabilization_gc_baseline",
+        "sample_timing": "immediately after the second turn-zero garbage collection and before the first normal turn",
+        "intermediate_sample_phase": "post_first_stabilization_gc_diagnostic",
+        "intermediate_sample_role": "included-in-observed-peak-only"
+      },
+      "peak_rss_sampling": "every RSS sample: the post-first-GC diagnostic, post-stabilization-GC baseline, immediately after every completed turn, and post-GC checkpoint samples every 10 turns",
+      "peak_rss_bytes_definition": "maximum process resident-set bytes over every row in rss_samples, including the turn-zero diagnostic and baseline rows",
+      "growth_bytes_definition": "Theil-Sen slope of sampled RSS bytes against turn number after the 25-turn warmup",
+      "python_peak_bytes_definition": "peak traced Python allocation bytes reported by tracemalloc"
+    },
+    "runtime_acceptance_ceiling": null,
+    "memory_acceptance_ceiling": null
+  },
+  "narrative": {
+    "result": "accounting-only",
+    "target": "end-of-run interpretive narrative written as interpretive_narrative.txt",
+    "excluded_calls": ["local chronicle rendering", "public-demo focal history", "AI faction naming", "embedding calls unless a separately authorized RAG profile declares them"],
+    "case_source": "the five invariant-profile static-long-run outputs",
+    "profiles": ["direct"],
+    "calls_per_case": 1,
+    "application_retries": 0,
+    "sdk_retries": 0,
+    "timeout_seconds": 180,
+    "max_output_tokens": 4200,
+    "temperature": 0.45,
+    "store": false,
+    "model_source": "recorded explicit run argument",
+    "pricing_manifest": "evaluation/pricing/openai-unset.json",
+    "authorized_spend_usd": null,
+    "live_enabled": false,
+    "spend_authorization_semantics": {
+      "type": "cumulative-post-call-stop-threshold",
+      "pre_call_rule": "a call is allowed only after frozen exact-model pricing and non-null owner authorization, and only while cumulative known cost is below authorized_spend_usd",
+      "post_call_rule": "add provider-reported priced cost to the cumulative total, publish any crossing, and make no later call once the threshold is reached or crossed",
+      "unknown_accounting_rule": "if a call cannot be fully priced from provider usage, publish failed-accounting and make no later call",
+      "single_call_rule": "authorized_spend_usd is not a provider-enforced hard cap; a single call may cross it because billable usage is known only after the response"
+    },
+    "latency_definitions": {
+      "wall_clock_seconds": "monotonic time immediately before provider-adapter invocation through complete response receipt or terminal error; this includes SDK client setup inside the adapter",
+      "input_tokens": "provider-reported input tokens",
+      "cached_input_tokens": "provider-reported cached input tokens, or null when unavailable",
+      "output_tokens": "provider-reported output tokens",
+      "reasoning_tokens": "provider-reported reasoning tokens, or null when unavailable",
+      "total_tokens": "provider-reported total tokens",
+      "cost_usd": "Decimal sum of token categories multiplied by frozen per-token rates in the pricing manifest"
+    },
+    "required_per_call_fields": [
+      "case_id",
+      "seed",
+      "model",
+      "provider_request_id",
+      "status",
+      "wall_clock_seconds",
+      "input_tokens",
+      "cached_input_tokens",
+      "output_tokens",
+      "reasoning_tokens",
+      "total_tokens",
+      "cost_usd",
+      "pricing_manifest_sha256",
+      "error_type"
+    ],
+    "missing_usage_result": "failed-accounting",
+    "price_not_declared_result": "blocked-before-call",
+    "spend_not_authorized_result": "blocked-before-call"
+  },
+  "publication": {
+    "output_root": "reports/evaluation",
+    "append_only_run_directories": true,
+    "overwrite_existing_run": false,
+    "publish_failures": true,
+    "replace_failed_seed": false,
+    "retry_failed_measurement": false,
+    "invalid_run_reasons": [
+      "contract hash mismatch",
+      "config hash mismatch",
+      "dirty tree for a run of record",
+      "contract not tracked at or byte-identical to the producing commit",
+      "declared committed input not tracked at or byte-identical to the producing commit",
+      "missing required identity or artifact",
+      "audit instrumentation incomplete"
+    ],
+    "publishable_failure_reasons": [
+      "simulation crash",
+      "determinism mismatch",
+      "conservation violation",
+      "narrative provider error",
+      "narrative usage unavailable"
+    ]
+  },
+  "out_of_scope": [
+    "seed-sensitivity analysis",
+    "calibration toward authored historical outcomes",
+    "judgment of narrative quality",
+    "accuracy metrics",
+    "run quality scores",
+    "historical plausibility rubrics"
+  ]
+}

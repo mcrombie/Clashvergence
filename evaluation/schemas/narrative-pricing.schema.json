@@ -1,0 +1,83 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://clashvergence.local/schemas/narrative-pricing-v1.json",
+  "title": "Clashvergence narrative pricing manifest v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "currency",
+    "status",
+    "effective_at",
+    "source_url",
+    "authorized_spend_usd",
+    "models"
+  ],
+  "properties": {
+    "schema": {"const": "clashvergence.narrative_pricing/1"},
+    "currency": {"const": "USD"},
+    "status": {"enum": ["owner-input-required", "frozen"]},
+    "effective_at": {"type": ["string", "null"], "minLength": 1},
+    "source_url": {"type": ["string", "null"], "format": "uri", "pattern": "^https://"},
+    "authorized_spend_usd": {
+      "oneOf": [
+        {"type": "null"},
+        {"$ref": "#/$defs/nonnegative_decimal_string"}
+      ]
+    },
+    "models": {
+      "type": "object",
+      "additionalProperties": {"$ref": "#/$defs/model_price"}
+    },
+    "operations": {
+      "type": "object",
+      "additionalProperties": {"$ref": "#/$defs/operation_price"}
+    }
+  },
+  "allOf": [
+    {
+      "if": {"properties": {"status": {"const": "frozen"}}},
+      "then": {
+        "properties": {
+          "effective_at": {"type": "string", "minLength": 1},
+          "source_url": {"type": "string", "format": "uri", "pattern": "^https://"},
+          "authorized_spend_usd": {"$ref": "#/$defs/positive_decimal_string"},
+          "models": {"minProperties": 1}
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "nonnegative_decimal_string": {
+      "type": "string",
+      "pattern": "^(0|[0-9]+)(\\.[0-9]+)?$"
+    },
+    "positive_decimal_string": {
+      "type": "string",
+      "pattern": "^(0\\.[0-9]*[1-9][0-9]*|[1-9][0-9]*(\\.[0-9]+)?)$"
+    },
+    "model_price": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "uncached_input_usd_per_million_tokens",
+        "cached_input_usd_per_million_tokens",
+        "output_usd_per_million_tokens"
+      ],
+      "properties": {
+        "uncached_input_usd_per_million_tokens": {"$ref": "#/$defs/nonnegative_decimal_string"},
+        "cached_input_usd_per_million_tokens": {"$ref": "#/$defs/nonnegative_decimal_string"},
+        "output_usd_per_million_tokens": {"$ref": "#/$defs/nonnegative_decimal_string"}
+      }
+    },
+    "operation_price": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["unit", "usd_per_unit"],
+      "properties": {
+        "unit": {"type": "string", "minLength": 1},
+        "usd_per_unit": {"$ref": "#/$defs/nonnegative_decimal_string"}
+      }
+    }
+  }
+}

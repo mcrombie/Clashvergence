@@ -190,6 +190,17 @@ def spawn_subfaction(faction_name: str, world: WorldState) -> Subfaction | None:
         treasury=float(SUBFACTION_SEED_TREASURY),
     )
     faction.subfactions.append(sf)
+    from src.evaluation.audit import record_subfaction_treasury_change
+
+    record_subfaction_treasury_change(
+        sf.subfaction_id,
+        faction_name,
+        0,
+        sf.treasury,
+        cause="minted-grant",
+        phase="subfactions",
+        details={"kind": "subfaction_seed"},
+    )
     faction.subfaction_autonomy_pressure = 0.0
     faction._subfaction_last_spawn_turn = world.turn  # type: ignore[attr-defined]
 
@@ -275,7 +286,46 @@ def _promote_subfaction(
     )
     world.factions[new_name] = new_faction
     register_culture_name(world, culture_name)
-    parent.treasury = max(0, parent.treasury - starting_treasury)
+    parent_treasury_before_promotion = float(parent.treasury)
+    transferred_treasury = min(
+        float(starting_treasury),
+        max(0.0, parent_treasury_before_promotion),
+    )
+    parent.treasury = max(0, parent_treasury_before_promotion - starting_treasury)
+    from src.evaluation.audit import (
+        faction_treasury_account,
+        record_faction_treasury_change,
+        record_subfaction_treasury_change,
+        record_treasury_transfer,
+    )
+
+    if transferred_treasury > 0:
+        record_treasury_transfer(
+            source_account=faction_treasury_account(parent_faction_name),
+            source_faction=parent_faction_name,
+            target_account=faction_treasury_account(new_name),
+            target_faction=new_name,
+            amount=transferred_treasury,
+            phase="subfactions",
+            details={"kind": "subfaction_promotion"},
+        )
+    if parent_treasury_before_promotion < 0:
+        record_faction_treasury_change(
+            parent_faction_name,
+            parent_treasury_before_promotion,
+            0,
+            cause="minted-grant",
+            phase="subfactions",
+            details={"kind": "subfaction_promotion_debt_forgiveness"},
+        )
+    record_faction_treasury_change(
+        new_name,
+        transferred_treasury,
+        starting_treasury,
+        cause="minted-grant",
+        phase="subfactions",
+        details={"kind": "subfaction_promotion_minimum_grant"},
+    )
 
     # Transfer regions
     for r_name in transfer_regions:
@@ -289,6 +339,15 @@ def _promote_subfaction(
     new_faction.known_factions = [parent_faction_name, new_name]
 
     # Remove subfaction from parent list
+    record_subfaction_treasury_change(
+        subfaction.subfaction_id,
+        parent_faction_name,
+        subfaction.treasury,
+        0,
+        cause="retirement-sink",
+        phase="subfactions",
+        details={"kind": "subfaction_promotion"},
+    )
     parent.subfactions = [sf for sf in parent.subfactions if sf.subfaction_id != subfaction.subfaction_id]
 
     world.events.append(Event(
@@ -375,11 +434,48 @@ def _advance_subfaction(
     # expand() deducts from parent.treasury, so we top up parent enough to pass its gate,
     # then restore parent to its original balance after expand() deducts.
     top_up = max(0, EXPANSION_COST - parent.treasury)
+    parent_treasury_before_top_up = parent.treasury
     parent.treasury += top_up
+    from src.evaluation.audit import (
+        record_faction_treasury_change,
+        record_subfaction_treasury_change,
+    )
+
+    record_faction_treasury_change(
+        parent_faction_name,
+        parent_treasury_before_top_up,
+        parent.treasury,
+        cause="refund",
+        phase="subfactions",
+        details={"kind": "subfaction_conduit_top_up"},
+    )
+    subfaction_treasury_before_cost = subfaction.treasury
     subfaction.treasury -= EXPANSION_COST
+    record_subfaction_treasury_change(
+        subfaction.subfaction_id,
+        parent_faction_name,
+        subfaction_treasury_before_cost,
+        subfaction.treasury,
+        cause="cost",
+        phase="subfactions",
+        details={"kind": "expansion"},
+    )
     if expand(parent_faction_name, subfaction.target_region, world):
         # expand() deducted EXPANSION_COST — restore parent to its pre-expansion balance
+        parent_treasury_before_refund = parent.treasury
         parent.treasury += EXPANSION_COST - top_up
+        record_faction_treasury_change(
+            parent_faction_name,
+            parent_treasury_before_refund,
+            parent.treasury,
+            cause=(
+                "refund"
+                if parent.treasury >= parent_treasury_before_refund
+                else "cost"
+            ),
+            phase="subfactions",
+            details={"kind": "subfaction_conduit_restore"},
+        )
         subfaction.settled_regions.append(subfaction.target_region)
         subfaction.settlement_count += 1
         subfaction.cooldown_turns = 3
@@ -400,8 +496,27 @@ def _advance_subfaction(
         ))
     else:
         # expand() returned False before deducting — rollback top-up and subfaction payment
+        parent_treasury_before_rollback = parent.treasury
         parent.treasury -= top_up
+        record_faction_treasury_change(
+            parent_faction_name,
+            parent_treasury_before_rollback,
+            parent.treasury,
+            cause="cost",
+            phase="subfactions",
+            details={"kind": "subfaction_conduit_rollback"},
+        )
+        subfaction_treasury_before_refund = subfaction.treasury
         subfaction.treasury += EXPANSION_COST
+        record_subfaction_treasury_change(
+            subfaction.subfaction_id,
+            parent_faction_name,
+            subfaction_treasury_before_refund,
+            subfaction.treasury,
+            cause="refund",
+            phase="subfactions",
+            details={"kind": "failed_expansion"},
+        )
         subfaction.target_region = None
 
 

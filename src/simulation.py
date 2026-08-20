@@ -142,9 +142,35 @@ def apply_turn_economy(world, *, share: float = 1.0):
         net_income = round(effective_income - maintenance, 3)
         nominal_income = round(float(data["nominal_income"]) * share, 3)
 
+        treasury_before = faction.treasury
         faction.treasury += base_income
+        from src.evaluation.audit import record_faction_treasury_change
+
+        record_faction_treasury_change(
+            faction_name,
+            treasury_before,
+            faction.treasury,
+            cause="income",
+            phase="post_action",
+        )
+        treasury_before = faction.treasury
         faction.treasury -= empire_penalty
+        record_faction_treasury_change(
+            faction_name,
+            treasury_before,
+            faction.treasury,
+            cause="penalty",
+            phase="post_action",
+        )
+        treasury_before = faction.treasury
         faction.treasury -= maintenance
+        record_faction_treasury_change(
+            faction_name,
+            treasury_before,
+            faction.treasury,
+            cause="maintenance",
+            phase="post_action",
+        )
         data["base_income"] = base_income
         data["nominal_income"] = nominal_income
         data["empire_penalty"] = empire_penalty

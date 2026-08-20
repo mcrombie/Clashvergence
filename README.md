@@ -103,6 +103,42 @@ python main.py --map thirty_seven_region_ring --turns 250 --num-factions 4 --see
 
 Long runs can create very large HTML viewer files. Generated reports are intentionally ignored by Git.
 
+## Evaluation harness
+
+The frozen, mechanics-only evaluation contract is documented in
+[`EVAL_CONTRACT.md`](EVAL_CONTRACT.md) and stored in
+[`evaluation/contract-v1.json`](evaluation/contract-v1.json). Validate it from
+the project root with:
+
+```powershell
+python scripts/run_evaluation.py validate
+```
+
+A committed, clean working tree and a contract byte-identical to the producing
+commit are required for a run of record. The four
+declared suites are launched separately so their denominators and process
+boundaries remain visible:
+
+```powershell
+python scripts/run_evaluation.py determinism
+python scripts/run_evaluation.py conservation
+python scripts/run_evaluation.py performance
+python scripts/run_evaluation.py narrative --conservation-run reports/evaluation/<conservation-run-id> --model <exact-model-id>
+```
+
+During harness development, add `--allow-dirty-diagnostic` after the suite name
+to retain a permanently labeled diagnostic result. Every invocation creates a
+new append-only directory under `reports/evaluation`; failures are sealed into
+that directory instead of being retried or replaced.
+
+The checked-in narrative pricing manifest is intentionally unset and the
+contract has live execution disabled, so the narrative command blocks before
+provider access until the owner freezes exact model prices and spend
+authorization in a committed pricing manifest and contract revision. Live
+billing is restricted to runs of record. The harness never scores a
+history or narrative. Seed sensitivity, calibration to authored history, and
+narrative-quality judgment are explicitly outside contract v1.
+
 ## Experimental Turn-By-Turn Game Mode
 
 Clashvergence now has early turn-by-turn game-mode foundations. They advance

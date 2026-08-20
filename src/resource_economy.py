@@ -862,9 +862,20 @@ def advance_region_domesticable_resources(region: Region, world: WorldState | No
                 growth += region.market_level * 0.008 + region.infrastructure_level * 0.004
             growth *= max(0.35, get_region_resource_unrest_factor(region))
         decay = _get_domestic_resource_decay(region, resource_name)
-        region.resource_established[resource_name] = round(
+        updated_established = round(
             _clamp(established + growth - decay, 0.0, cap),
             3,
+        )
+        region.resource_established[resource_name] = updated_established
+        from src.evaluation.audit import record_established_change
+
+        record_established_change(
+            region,
+            resource_name,
+            established,
+            updated_established,
+            cause="growth" if updated_established >= established else "decay",
+            phase="turn_start",
         )
 
 
@@ -1590,6 +1601,17 @@ def _apply_foreign_trade_access(
                                 a_gateway_region,
                                 imported_flow=False,
                             )
+                            from src.evaluation.audit import record_trade
+
+                            record_trade(
+                                exporter=faction_b,
+                                importer=faction_a,
+                                commodity=resource_name,
+                                quantity=trade_amount,
+                                exporter_region=provider_region_b,
+                                importer_region=a_gateway_region,
+                                phase="resource_refresh",
+                            )
 
                     if remaining_capacity <= 0.03:
                         break
@@ -1653,6 +1675,17 @@ def _apply_foreign_trade_access(
                                 export_income,
                                 b_gateway_region,
                                 imported_flow=False,
+                            )
+                            from src.evaluation.audit import record_trade
+
+                            record_trade(
+                                exporter=faction_a,
+                                importer=faction_b,
+                                commodity=resource_name,
+                                quantity=trade_amount,
+                                exporter_region=provider_region_a,
+                                importer_region=b_gateway_region,
+                                phase="resource_refresh",
                             )
 
     for faction_name, bonus_map in import_bonuses.items():
@@ -3356,14 +3389,18 @@ def _apply_raw_resource_stockpiles(
     for resource_name in RAW_RESOURCE_STOCKPILES:
         capacity = _get_faction_stockpile_capacity(world, faction_name, resource_name)
         capacities[resource_name] = capacity
-        current = min(stockpiles.get(resource_name, 0.0), capacity)
+        opening_stockpile = stockpiles.get(resource_name, 0.0)
+        current = min(opening_stockpile, capacity)
+        after_capacity = current
         spoilage = 0.0
         if advance_stockpiles and current > 0:
             spoilage = min(current, current * spoilage_rate)
             current = max(0.0, current - spoilage)
+        after_spoilage = current
         surplus = max(0.0, updated_access.get(resource_name, 0.0) - demand.get(resource_name, 0.0))
         fill = min(max(0.0, capacity - current), surplus * STOCKPILE_FILL_RATE) if advance_stockpiles else 0.0
         current += fill
+        after_fill = current
         shortage = max(0.0, demand.get(resource_name, 0.0) - updated_access.get(resource_name, 0.0))
         draw = min(current, shortage * STOCKPILE_DRAW_RATE)
         if draw > 0:
@@ -3373,6 +3410,22 @@ def _apply_raw_resource_stockpiles(
         if advance_stockpiles:
             current = max(0.0, current - draw)
             stockpiles[resource_name] = round(min(capacity, current), 3)
+            from src.evaluation.audit import record_stockpile_stages
+
+            record_stockpile_stages(
+                faction=faction_name,
+                commodity=resource_name,
+                stockpile_kind="raw",
+                stages=(
+                    ("opening", opening_stockpile),
+                    ("capacity-clip", after_capacity),
+                    ("spoilage", after_spoilage),
+                    ("stockpile-fill", after_fill),
+                    ("stockpile-draw", current),
+                    ("quantization", stockpiles[resource_name]),
+                ),
+                phase="turn_start",
+            )
 
     faction.resource_stockpiles = normalize_resource_map(stockpiles)
     faction.resource_stockpile_capacity = normalize_resource_map(capacities)
@@ -3396,18 +3449,39 @@ def _apply_produced_good_stockpiles(
 
     for good_name in PRODUCED_GOOD_STOCKPILES:
         capacity = _get_faction_stockpile_capacity(world, faction_name, good_name)
-        current = min(stockpiles.get(good_name, 0.0), capacity)
+        opening_stockpile = stockpiles.get(good_name, 0.0)
+        current = min(opening_stockpile, capacity)
+        after_capacity = current
         if advance_stockpiles and current > 0:
             current = max(0.0, current - min(current, current * spoilage_rate * 0.55))
+        after_spoilage = current
         surplus = max(0.0, updated_goods.get(good_name, 0.0) - demand.get(good_name, 0.0))
         if advance_stockpiles:
             current += min(max(0.0, capacity - current), surplus * STOCKPILE_FILL_RATE)
+        after_fill = current
         shortage = max(0.0, demand.get(good_name, 0.0) - updated_goods.get(good_name, 0.0))
         draw = min(current, shortage * STOCKPILE_DRAW_RATE)
         if draw > 0:
             updated_goods[good_name] = round(updated_goods.get(good_name, 0.0) + draw, 3)
         if advance_stockpiles:
-            stockpiles[good_name] = round(min(capacity, max(0.0, current - draw)), 3)
+            after_draw = min(capacity, max(0.0, current - draw))
+            stockpiles[good_name] = round(after_draw, 3)
+            from src.evaluation.audit import record_stockpile_stages
+
+            record_stockpile_stages(
+                faction=faction_name,
+                commodity=good_name,
+                stockpile_kind="produced",
+                stages=(
+                    ("opening", opening_stockpile),
+                    ("capacity-clip", after_capacity),
+                    ("spoilage", after_spoilage),
+                    ("stockpile-fill", after_fill),
+                    ("stockpile-draw", after_draw),
+                    ("quantization", stockpiles[good_name]),
+                ),
+                phase="turn_start",
+            )
 
     faction.produced_good_stockpiles = normalize_produced_goods_map(stockpiles)
     return normalize_produced_goods_map(updated_goods)
@@ -4166,6 +4240,7 @@ def update_faction_resource_economy(
     for region in world.regions.values():
         ensure_region_resource_state(region)
         ensure_region_food_state(region)
+        opening_food_stored = region.food_stored
         if advance_resources:
             advance_region_domesticable_resources(region, world)
         refresh_region_resource_state(
@@ -4213,11 +4288,33 @@ def update_faction_resource_economy(
             region.food_deficit = 0.0
             region.food_spoilage = 0.0
             region.food_overflow = 0.0
+            from src.evaluation.audit import record_food_transition
+
+            record_food_transition(
+                region,
+                (
+                    ("opening", opening_food_stored),
+                    ("abandonment-discard", region.food_stored),
+                ),
+                phase="resource_refresh",
+            )
         else:
             region.food_storage_capacity = get_region_food_storage_capacity(region)
-            region.food_stored = round(
-                min(region.food_stored, region.food_storage_capacity),
-                3,
+            clipped_food_stored = min(
+                region.food_stored,
+                region.food_storage_capacity,
+            )
+            region.food_stored = round(clipped_food_stored, 3)
+            from src.evaluation.audit import record_food_transition
+
+            record_food_transition(
+                region,
+                (
+                    ("opening", opening_food_stored),
+                    ("capacity-clip", clipped_food_stored),
+                    ("quantization", region.food_stored),
+                ),
+                phase="resource_refresh",
             )
             region.food_produced = round(
                 region.resource_output.get(RESOURCE_GRAIN, 0.0)
@@ -4337,6 +4434,7 @@ def apply_turn_food_economy(
     resolved_world_season = dominant_season or season_name
     for region in world.regions.values():
         ensure_region_food_state(region)
+        opening_food_stored = region.food_stored
         if region.owner is None:
             region.food_storage_capacity = 0.0
             region.food_stored = 0.0
@@ -4346,6 +4444,16 @@ def apply_turn_food_economy(
             region.food_deficit = 0.0
             region.food_spoilage = 0.0
             region.food_overflow = 0.0
+            from src.evaluation.audit import record_food_transition
+
+            record_food_transition(
+                region,
+                (
+                    ("opening", opening_food_stored),
+                    ("abandonment-discard", region.food_stored),
+                ),
+                phase="post_action",
+            )
             continue
 
         resolved_region_season = resolved_world_season or get_annual_dominant_season(region, world)
@@ -4394,6 +4502,28 @@ def apply_turn_food_economy(
         region.food_deficit = food_deficit
         region.food_spoilage = food_spoilage
         region.food_overflow = food_overflow
+
+        satisfied_consumption = round(max(0.0, food_demand - food_deficit), 3)
+        after_capacity_clip = food_stored
+        after_production = after_capacity_clip + food_produced
+        after_consumption = after_production - satisfied_consumption
+        after_spoilage = after_consumption - food_spoilage
+        after_overflow = after_spoilage - food_overflow
+        from src.evaluation.audit import record_food_transition
+
+        record_food_transition(
+            region,
+            (
+                ("opening", opening_food_stored),
+                ("capacity-clip", after_capacity_clip),
+                ("production", after_production),
+                ("consumption", after_consumption),
+                ("spoilage", after_spoilage),
+                ("overflow", after_overflow),
+                ("quantization", region.food_stored),
+            ),
+            phase="post_action",
+        )
 
     for faction_name, faction in world.factions.items():
         _ensure_faction_resource_state(faction)

@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://clashvergence.local/schemas/evaluation-result-v1.json",
+  "title": "Clashvergence evaluation result envelope v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "measurement", "status", "record_kind", "contract_sha256", "config_sha256", "observations", "failures", "denominators", "ceilings"],
+  "properties": {
+    "schema": {"const": "clashvergence.evaluation_result/1"},
+    "measurement": {"enum": ["determinism", "conservation", "performance", "narrative-accounting"]},
+    "status": {"enum": ["pass", "fail", "complete", "invalid", "blocked", "uncomputable"]},
+    "record_kind": {"enum": ["run-of-record", "dirty-diagnostic"]},
+    "contract_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "config_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "observations": {"type": "array"},
+    "failures": {"type": "array"},
+    "denominators": {"type": "object"},
+    "ceilings": {"type": "object"}
+  }
+}

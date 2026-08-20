@@ -1,0 +1,5 @@
+/evaluation/** text eol=lf
+/EVAL_CONTRACT.md text eol=lf
+/scripts/run_evaluation.py text eol=lf
+/src/evaluation/** text eol=lf
+/tests/test_evaluation_*.py text eol=lf

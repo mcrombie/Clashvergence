@@ -134,11 +134,21 @@ def _add_colonial_population(
     religion_name = faction.religion.official_religion
 
     if region.population <= 0:
+        previous_population = region.population
         region.population = estimate_region_population_from_resource_profile(
             region,
             owner=faction_name,
         )
         settler_population = region.population
+        from src.evaluation.audit import record_population_change
+
+        record_population_change(
+            region,
+            region.population - previous_population,
+            cause="external-arrival",
+            phase="turn_start",
+            actor_faction=faction_name,
+        )
         if ethnicity_name:
             seed_region_ethnicity(region, ethnicity_name)
         if religion_name:
@@ -147,6 +157,15 @@ def _add_colonial_population(
 
     settler_population = max(20, int(round(region.population * 0.25)))
     region.population += settler_population
+    from src.evaluation.audit import record_population_change
+
+    record_population_change(
+        region,
+        settler_population,
+        cause="external-arrival",
+        phase="turn_start",
+        actor_faction=faction_name,
+    )
     if ethnicity_name:
         region.ethnic_composition[ethnicity_name] = (
             region.ethnic_composition.get(ethnicity_name, 0)

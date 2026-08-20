@@ -1939,10 +1939,21 @@ def _apply_regime_agitation_sponsor_costs(
         backlash_multiplier = float(details.get("backlash_multiplier", 1.0))
 
         treasury_cost = min(
-            sponsor.treasury,
+            max(0.0, float(sponsor.treasury)),
             max(1, int(round(pressure * REGIME_AGITATION_TREASURY_COST_FACTOR * cost_multiplier))),
         ) if pressure > 0 else 0
+        treasury_before_cost = sponsor.treasury
         sponsor.treasury -= treasury_cost
+        from src.evaluation.audit import record_faction_treasury_change
+
+        record_faction_treasury_change(
+            sponsor_name,
+            treasury_before_cost,
+            sponsor.treasury,
+            cause="cost",
+            phase="post_action",
+            details={"kind": "regime_agitation"},
+        )
 
         backlash_region = _choose_regime_agitation_backlash_region(world, sponsor_name)
         backlash_unrest = round(
@@ -2041,24 +2052,66 @@ def get_region_ethnic_unrest_modifier(region: Region, world: WorldState) -> floa
     return modifier
 
 
-def change_region_population(region: Region, amount: int) -> int:
+def change_region_population(
+    region: Region,
+    amount: int,
+    *,
+    audit_cause: str | None = None,
+    audit_phase: str | None = None,
+) -> int:
     previous_population = region.population
     if previous_population <= 0 and amount <= 0:
         return 0
+    if audit_cause is None:
+        from src.evaluation.audit import AuditStateError, get_active_auditor
+
+        if get_active_auditor() is not None:
+            raise AuditStateError(
+                "change_region_population requires audit_cause during an audited turn"
+            )
     region.population = max(0, region.population + amount)
+    actual_change = region.population - previous_population
+    if actual_change:
+        from src.evaluation.audit import record_population_change
+
+        record_population_change(
+            region,
+            actual_change,
+            cause=audit_cause,
+            phase=audit_phase,
+        )
     _normalize_region_ethnic_composition(region)
     _normalize_region_religious_composition(region)
-    return region.population - previous_population
+    return actual_change
 
 
-def apply_region_population_loss(region: Region, ratio: float, *, minimum_loss: int = 1) -> int:
+def apply_region_population_loss(
+    region: Region,
+    ratio: float,
+    *,
+    minimum_loss: int = 1,
+    audit_cause: str | None = None,
+    audit_phase: str | None = None,
+) -> int:
     if region.population <= 0:
         return 0
     loss = max(minimum_loss, int(round(region.population * max(0.0, ratio))))
-    return -change_region_population(region, -loss)
+    return -change_region_population(
+        region,
+        -loss,
+        audit_cause=audit_cause,
+        audit_phase=audit_phase,
+    )
 
 
-def transfer_region_population(source: Region, target: Region, amount: int) -> int:
+def transfer_region_population(
+    source: Region,
+    target: Region,
+    amount: int,
+    *,
+    audit_cause: str | None = None,
+    audit_phase: str | None = None,
+) -> int:
     if amount <= 0 or source.population <= 0:
         return 0
     amount = min(amount, source.population)
@@ -2092,9 +2145,25 @@ def transfer_region_population(source: Region, target: Region, amount: int) -> i
     moved_total = sum(moved_counts.values())
     if moved_total <= 0:
         return 0
+    if audit_cause is None:
+        from src.evaluation.audit import AuditStateError, get_active_auditor
+
+        if get_active_auditor() is not None:
+            raise AuditStateError(
+                "transfer_region_population requires audit_cause during an audited turn"
+            )
 
     source.population -= moved_total
     target.population += moved_total
+    from src.evaluation.audit import record_population_transfer
+
+    record_population_transfer(
+        source,
+        target,
+        moved_total,
+        cause=audit_cause,
+        phase=audit_phase,
+    )
     for ethnicity, count in moved_counts.items():
         remaining = source.ethnic_composition.get(ethnicity, 0) - count
         if remaining > 0:
@@ -2503,7 +2572,12 @@ def update_region_populations(world: WorldState) -> None:
         if change == 0 and growth_factor > 0:
             change = 1
         if change != 0:
-            change_region_population(region, change)
+            change_region_population(
+                region,
+                change,
+                audit_cause="demographic-net",
+                audit_phase="year_end",
+            )
 
 
 def _reset_migration_state(world: WorldState) -> None:
@@ -2824,7 +2898,13 @@ def resolve_population_migration(world: WorldState) -> None:
             move_amount = min(remaining - refugee_remaining, target_capacity, move_cap, source.population)
             if move_amount <= 0:
                 continue
-            moved = transfer_region_population(source, target, move_amount)
+            moved = transfer_region_population(
+                source,
+                target,
+                move_amount,
+                audit_cause="migration",
+                audit_phase="post_action",
+            )
             if moved <= 0:
                 continue
             remaining -= moved
@@ -2843,7 +2923,13 @@ def resolve_population_migration(world: WorldState) -> None:
             move_amount = min(refugee_remaining, target_capacity, move_cap, source.population)
             if move_amount <= 0:
                 continue
-            moved = transfer_region_population(source, target, move_amount)
+            moved = transfer_region_population(
+                source,
+                target,
+                move_amount,
+                audit_cause="migration",
+                audit_phase="post_action",
+            )
             if moved <= 0:
                 continue
             refugee_remaining -= moved
@@ -2867,7 +2953,13 @@ def resolve_population_migration(world: WorldState) -> None:
                 move_amount = min(remaining, target_capacity, move_cap, source.population)
                 if move_amount <= 0:
                     continue
-                moved = transfer_region_population(source, target, move_amount)
+                moved = transfer_region_population(
+                    source,
+                    target,
+                    move_amount,
+                    audit_cause="migration",
+                    audit_phase="post_action",
+                )
                 if moved <= 0:
                     continue
                 remaining -= moved
@@ -3361,7 +3453,18 @@ def _restore_extinct_faction(
     from src.visibility import inherit_parent_visibility
 
     faction = world.factions[faction_name]
+    treasury_before_restore = faction.treasury
     faction.treasury = REBEL_STARTING_TREASURY
+    from src.evaluation.audit import record_faction_treasury_change
+
+    record_faction_treasury_change(
+        faction_name,
+        treasury_before_restore,
+        faction.treasury,
+        cause=("minted-grant" if faction.treasury >= treasury_before_restore else "retirement-sink"),
+        phase="post_action",
+        details={"kind": "faction_restoration"},
+    )
     faction.starting_treasury = REBEL_STARTING_TREASURY
     faction.proto_state = False
     faction.rebel_age = 0
@@ -3590,6 +3693,16 @@ def create_rebel_faction(world: WorldState, region: Region, former_owner: str) -
         independence_score=0.0,
         proto_state=True,
     )
+    from src.evaluation.audit import record_faction_treasury_change
+
+    record_faction_treasury_change(
+        rebel_name,
+        0,
+        world.factions[rebel_name].treasury,
+        cause="minted-grant",
+        phase="post_action",
+        details={"kind": "rebel_creation"},
+    )
     register_culture_name(world, culture_name)
     initialize_rebel_civilization_cycle(world.factions[rebel_name])
     initialize_faction_succession_state(
@@ -3667,7 +3780,21 @@ def _transfer_region_to_rebellion(
             RESOURCE_TEXTILES: 0.06,
         },
     )
-    population_loss = apply_region_population_loss(region, POPULATION_SECESSION_LOSS)
+    population_loss = apply_region_population_loss(
+        region,
+        POPULATION_SECESSION_LOSS,
+        audit_cause="secession-loss",
+        audit_phase="post_action",
+    )
+    from src.evaluation.audit import record_ownership_transition
+
+    record_ownership_transition(
+        region,
+        region.owner,
+        rebel_faction_name,
+        cause="ownership-transfer",
+        phase="post_action",
+    )
     region.owner = rebel_faction_name
     set_region_integration(
         region,
@@ -3785,7 +3912,18 @@ def mature_rebel_faction(world: WorldState, faction_name: str) -> None:
         faction.primary_ethnicity = successor_ethnicity
 
     faction.proto_state = False
+    treasury_before_independence = faction.treasury
     faction.treasury += REBEL_INDEPENDENCE_TREASURY_BONUS
+    from src.evaluation.audit import record_faction_treasury_change
+
+    record_faction_treasury_change(
+        faction_name,
+        treasury_before_independence,
+        faction.treasury,
+        cause="minted-grant",
+        phase="year_end",
+        details={"kind": "rebel_independence"},
+    )
     if faction.identity is not None:
         if conflict_type == REBEL_CONFLICT_CIVIL_WAR:
             if successor_ethnicity is not None:
@@ -4118,7 +4256,22 @@ def _resolve_faction_succession(world: WorldState, faction_name: str) -> None:
                 claimant_state.last_succession_type = "claimant"
 
     succession.last_succession_type = succession_type
-    faction.treasury = max(0, faction.treasury - treasury_hit)
+    treasury_before_hit = faction.treasury
+    treasury_hit = min(
+        float(treasury_hit),
+        max(0.0, float(faction.treasury)),
+    )
+    faction.treasury -= treasury_hit
+    from src.evaluation.audit import record_faction_treasury_change
+
+    record_faction_treasury_change(
+        faction_name,
+        treasury_before_hit,
+        faction.treasury,
+        cause="penalty",
+        phase="year_end",
+        details={"kind": "succession"},
+    )
     world.events.append(Event(
         turn=world.turn,
         type="succession",
@@ -4294,6 +4447,9 @@ def handle_region_owner_change(
     region: Region,
     new_owner: str | None,
     world: WorldState | None = None,
+    *,
+    audit_cause: str = "ownership-transfer",
+    audit_phase: str | None = None,
 ) -> None:
     previous_owner = region.owner
     if previous_owner == new_owner:
@@ -4301,6 +4457,15 @@ def handle_region_owner_change(
             refresh_culture_roots(world)
         return
 
+    from src.evaluation.audit import record_ownership_transition
+
+    record_ownership_transition(
+        region,
+        previous_owner,
+        new_owner,
+        cause=audit_cause,
+        phase=audit_phase,
+    )
     region.owner = new_owner
     if previous_owner is not None and new_owner is not None:
         region.conquest_count += 1
@@ -4443,8 +4608,22 @@ def resolve_unrest_events(world: WorldState) -> None:
 
         _emit_regime_agitation_event(world, region)
         faction = world.factions[region.owner]
-        treasury_hit = min(get_region_unrest_event_cost(region), faction.treasury)
+        treasury_hit = min(
+            get_region_unrest_event_cost(region),
+            max(0.0, float(faction.treasury)),
+        )
+        treasury_before_hit = faction.treasury
         faction.treasury -= treasury_hit
+        from src.evaluation.audit import record_faction_treasury_change
+
+        record_faction_treasury_change(
+            region.owner,
+            treasury_before_hit,
+            faction.treasury,
+            cause="penalty",
+            phase="post_action",
+            details={"kind": "unrest_event", "region": region.name},
+        )
         world.events.append(Event(
             turn=world.turn,
             type=f"unrest_{region.unrest_event_level}",
@@ -4616,6 +4795,8 @@ def update_region_integration(world: WorldState, *, time_step_years: float = 1.0
                 region,
                 POPULATION_UNREST_CRISIS_LOSS,
                 minimum_loss=1,
+                audit_cause="unrest-crisis-loss",
+                audit_phase="post_action",
             )
         else:
             reset_region_crisis_streak(region)

@@ -425,9 +425,23 @@ def apply_campaign_supply_draw(
     output_draw = min(current_output, remaining)
     unmet = max(0.0, remaining - output_draw)
 
-    stockpiles[PRODUCED_GOOD_PROVISIONS] = round(max(0.0, current_stockpile - stockpile_draw), 3)
+    stockpile_after_draw = max(0.0, current_stockpile - stockpile_draw)
+    stockpiles[PRODUCED_GOOD_PROVISIONS] = round(stockpile_after_draw, 3)
     produced_goods[PRODUCED_GOOD_PROVISIONS] = round(max(0.0, current_output - output_draw), 3)
     faction.produced_good_stockpiles = stockpiles
+    from src.evaluation.audit import record_stockpile_stages
+
+    record_stockpile_stages(
+        faction=faction_name,
+        commodity=PRODUCED_GOOD_PROVISIONS,
+        stockpile_kind="produced",
+        stages=(
+            ("opening", current_stockpile),
+            ("military-consumption", stockpile_after_draw),
+            ("quantization", stockpiles[PRODUCED_GOOD_PROVISIONS]),
+        ),
+        phase="faction_actions",
+    )
     faction.produced_goods = produced_goods
     faction.campaign_supply_draw = round(draw_needed, 3)
     if unmet > 0.0:

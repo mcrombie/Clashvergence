@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://clashvergence.local/schemas/run-manifest-v1.json",
+  "title": "Clashvergence evaluation artifact manifest v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "run_id", "contract_sha256", "repository", "status", "artifacts", "failures"],
+  "properties": {
+    "schema": {"const": "clashvergence.run_manifest/1"},
+    "run_id": {"type": "string", "minLength": 1},
+    "contract_sha256": {"$ref": "#/$defs/sha256"},
+    "repository": {
+      "type": "object",
+      "required": ["commit", "working_tree"],
+      "properties": {
+        "commit": {"type": "string", "pattern": "^[0-9a-f]{40}$"},
+        "working_tree": {"enum": ["clean", "dirty"]},
+        "dirty_fingerprint": {"oneOf": [{"$ref": "#/$defs/sha256"}, {"type": "null"}]},
+        "status_entries": {"type": "integer", "minimum": 0}
+      }
+    },
+    "status": {"enum": ["pass", "fail", "invalid", "blocked", "complete", "uncomputable"]},
+    "artifacts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["path", "bytes", "sha256"],
+        "properties": {
+          "path": {"type": "string", "minLength": 1},
+          "bytes": {"type": "integer", "minimum": 0},
+          "sha256": {"$ref": "#/$defs/sha256"}
+        }
+      }
+    },
+    "failures": {"type": "array", "items": {"type": "object"}}
+  },
+  "$defs": {
+    "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}
+  }
+}

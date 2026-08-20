@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import asdict, fields, is_dataclass
+import random
 from typing import Any, TypeVar
 
 from src.models import (
@@ -9,6 +10,7 @@ from src.models import (
     Ethnicity,
     Event,
     Faction,
+    FactionAgenda,
     FactionDoctrineProfile,
     FactionDoctrineState,
     FactionIdentity,
@@ -37,10 +39,15 @@ def serialize_world(world: WorldState) -> dict[str, Any]:
     from src.polity_naming import refresh_culture_roots
 
     refresh_culture_roots(world)
-    return {
+    payload = {
         "schema_version": WORLD_SAVE_SCHEMA_VERSION,
         "map_name": world.map_name,
         "random_seed": getattr(world, "random_seed", None),
+        # The simulation currently uses Python's process-global PRNG.  A world
+        # save therefore is not a reproducible continuation unless the PRNG
+        # state travels with it.  Lists keep the payload JSON-safe; the inverse
+        # conversion below rebuilds the tuple structure required by setstate.
+        "rng_state": _json_safe_random_state(random.getstate()),
         "turn": world.turn,
         "regions": {
             name: asdict(region)
@@ -69,20 +76,27 @@ def serialize_world(world: WorldState) -> dict[str, Any]:
                 "factions": list(pair),
                 "state": asdict(state),
             }
-            for pair, state in sorted(world.relationships.items())
+            for pair, state in world.relationships.items()
         ],
         "wars": [
             {
                 "factions": list(pair),
                 "state": asdict(state),
             }
-            for pair, state in sorted(world.wars.items())
+            for pair, state in world.wars.items()
         ],
         "active_shocks": [asdict(shock) for shock in world.active_shocks],
         "shock_history": [asdict(shock) for shock in world.shock_history],
         "faction_arrivals": dict(getattr(world, "faction_arrivals", {})),
         "inactive_factions": list(getattr(world, "inactive_factions", [])),
     }
+    # The byte contract sorts JSON object keys.  Dict insertion order can still
+    # be simulation state, however: faction turn order starts from the faction
+    # mapping, and floating-point reductions may follow resource-map order.
+    # Record every non-canonical mapping order explicitly so loading sorted JSON
+    # reconstructs the exact runtime state rather than only equal key/value data.
+    payload["mapping_orders"] = _capture_mapping_orders(payload)
+    return payload
 
 
 def _serialize_faction(faction: Faction) -> dict[str, Any]:
@@ -99,6 +113,7 @@ def deserialize_world(payload: dict[str, Any]) -> WorldState:
             f"Unsupported world save schema version: {schema_version}"
         )
 
+    _restore_mapping_orders(payload)
     world = WorldState(
         regions={
             name: _build_dataclass(Region, region_payload)
@@ -157,7 +172,74 @@ def deserialize_world(payload: dict[str, Any]) -> WorldState:
     from src.polity_naming import refresh_culture_roots
 
     refresh_culture_roots(world)
+    rng_state = payload.get("rng_state")
+    if rng_state is not None:
+        random.setstate(_tuple_random_state(rng_state))
     return world
+
+
+def _json_safe_random_state(value: Any) -> Any:
+    if isinstance(value, tuple):
+        return [_json_safe_random_state(item) for item in value]
+    return value
+
+
+def _tuple_random_state(value: Any) -> Any:
+    if isinstance(value, list):
+        return tuple(_tuple_random_state(item) for item in value)
+    return value
+
+
+def _capture_mapping_orders(value: Any) -> list[dict[str, Any]]:
+    orders: list[dict[str, Any]] = []
+
+    def visit(current: Any, path: list[str | int]) -> None:
+        if isinstance(current, dict):
+            keys = list(current)
+            try:
+                canonical_keys = sorted(keys)
+            except TypeError as error:
+                raise TypeError(
+                    f"World save mapping at {path!r} has non-comparable keys."
+                ) from error
+            if path and keys != canonical_keys:
+                orders.append({"path": list(path), "keys": keys})
+            for key, child in current.items():
+                visit(child, [*path, key])
+        elif isinstance(current, (list, tuple)):
+            for index, child in enumerate(current):
+                visit(child, [*path, index])
+
+    visit(value, [])
+    return orders
+
+
+def _restore_mapping_orders(payload: dict[str, Any]) -> None:
+    for entry in payload.get("mapping_orders", []):
+        if not isinstance(entry, dict):
+            continue
+        path = entry.get("path")
+        keys = entry.get("keys")
+        if not isinstance(path, list) or not isinstance(keys, list):
+            continue
+        target: Any = payload
+        try:
+            for component in path:
+                target = target[component]
+        except (KeyError, IndexError, TypeError):
+            continue
+        if not isinstance(target, dict):
+            continue
+        reordered = {
+            key: target[key]
+            for key in keys
+            if key in target
+        }
+        for key in target:
+            if key not in reordered:
+                reordered[key] = target[key]
+        target.clear()
+        target.update(reordered)
 
 
 def _deserialize_faction(payload: dict[str, Any]) -> Faction:
@@ -186,6 +268,11 @@ def _deserialize_faction(payload: dict[str, Any]) -> Faction:
     data["ideology"] = _build_dataclass(
         FactionIdeologyState,
         data.get("ideology", {}),
+    )
+    data["agenda"] = (
+        _build_dataclass(FactionAgenda, data["agenda"])
+        if isinstance(data.get("agenda"), dict)
+        else None
     )
     data["elite_blocs"] = [
         _build_dataclass(EliteBloc, bloc_payload)

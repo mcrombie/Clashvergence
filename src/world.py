@@ -1,4 +1,5 @@
 from copy import deepcopy
+import random
 
 from src.administration import refresh_administrative_state
 from src.climate import normalize_climate
@@ -143,6 +144,14 @@ def create_world(
     seed: str | None = None,
     allow_ai_faction_naming: bool | None = None,
 ) -> WorldState:
+    # A supplied run seed governs the whole simulation, not only generated-map
+    # layout and faction naming.  Keeping this at the public construction
+    # boundary makes every caller (including save/resume and evaluation tools)
+    # get the same initialized world without having to remember a separate
+    # global ``random.seed`` call.
+    if seed is not None:
+        random.seed(seed)
+
     resolved_map_generation_config = dict(map_generation_config or {})
     if seed is not None and "seed" not in resolved_map_generation_config:
         resolved_map_generation_config["seed"] = seed

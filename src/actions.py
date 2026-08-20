@@ -1266,8 +1266,22 @@ def _apply_defender_siege_supply_draw(world, defender_name: str, target_region) 
     stockpiles = dict(defender.produced_good_stockpiles or {})
     current = max(0.0, float(stockpiles.get(PRODUCED_GOOD_PROVISIONS, 0.0) or 0.0))
     draw = min(current, 0.06 + float(target_region.population or 0) / 260000.0 + float(target_region.garrison_strength or 0.0) * 0.025)
-    stockpiles[PRODUCED_GOOD_PROVISIONS] = round(max(0.0, current - draw), 3)
+    after_draw = max(0.0, current - draw)
+    stockpiles[PRODUCED_GOOD_PROVISIONS] = round(after_draw, 3)
     defender.produced_good_stockpiles = stockpiles
+    from src.evaluation.audit import record_stockpile_stages
+
+    record_stockpile_stages(
+        faction=defender_name,
+        commodity=PRODUCED_GOOD_PROVISIONS,
+        stockpile_kind="produced",
+        stages=(
+            ("opening", current),
+            ("military-consumption", after_draw),
+            ("quantization", stockpiles[PRODUCED_GOOD_PROVISIONS]),
+        ),
+        phase="faction_actions",
+    )
     return {
         "defender_siege_supply_draw": round(draw, 3),
         "defender_siege_supply_remaining": round(stockpiles[PRODUCED_GOOD_PROVISIONS], 3),
@@ -2104,7 +2118,17 @@ def expand(faction_name, target_region_name, world):
     )
     maritime_expansion = bool(score_components.get("maritime_operation"))
     target_population_before = world.regions[target_region_name].population
+    treasury_before_cost = faction.treasury
     faction.treasury -= expansion_cost
+    from src.evaluation.audit import record_faction_treasury_change
+
+    record_faction_treasury_change(
+        faction_name,
+        treasury_before_cost,
+        faction.treasury,
+        cause="cost",
+        phase="faction_actions",
+    )
 
     # 2-turn project for harsh climate or maritime expansion (not band migration)
     if not is_band_migration and _is_harsh_expansion(score_components):
@@ -2136,6 +2160,8 @@ def expand(faction_name, target_region_name, world):
             population_source,
             world.regions[target_region_name],
             transferred_population,
+            audit_cause="expansion-transfer",
+            audit_phase="faction_actions",
         )
     region_display_name = assign_region_founding_name(
         world,
@@ -2386,6 +2412,15 @@ def attack(faction_name, target_region_name, world):
     treasury_before = attacker.treasury
     population_before = target_region.population
     attacker.treasury -= effective_attack_cost
+    from src.evaluation.audit import record_faction_treasury_change
+
+    record_faction_treasury_change(
+        faction_name,
+        treasury_before,
+        attacker.treasury,
+        cause="cost",
+        phase="faction_actions",
+    )
 
     # Multi-turn siege for fortified towns and cities
     is_siege, siege_duration = _is_siege_target(target_region)
@@ -2452,6 +2487,8 @@ def attack(faction_name, target_region_name, world):
         population_loss = apply_region_population_loss(
             target_region,
             POPULATION_ATTACK_SUCCESS_LOSS,
+            audit_cause="combat-loss",
+            audit_phase="faction_actions",
         )
         apply_region_resource_damage(
             target_region,
@@ -2495,6 +2532,8 @@ def attack(faction_name, target_region_name, world):
         population_loss = apply_region_population_loss(
             target_region,
             POPULATION_ATTACK_FAILURE_LOSS,
+            audit_cause="combat-loss",
+            audit_phase="faction_actions",
         )
         apply_region_resource_damage(
             target_region,
@@ -2522,9 +2561,20 @@ def attack(faction_name, target_region_name, world):
             naval_power=float(score_components.get("attacker_naval_power", 0.0) or 0.0),
         )
         set_region_unrest(target_region, target_region.unrest + 0.2 + (trade_warfare_effect["trade_warfare_pressure_added"] * 0.75))
-        actual_failure_penalty = min(ATTACK_FAILURE_PENALTY, attacker.treasury)
+        actual_failure_penalty = min(
+            ATTACK_FAILURE_PENALTY,
+            max(0.0, float(attacker.treasury)),
+        )
         treasury_change -= actual_failure_penalty
+        treasury_before_penalty = attacker.treasury
         attacker.treasury -= actual_failure_penalty
+        record_faction_treasury_change(
+            faction_name,
+            treasury_before_penalty,
+            attacker.treasury,
+            cause="penalty",
+            phase="faction_actions",
+        )
 
     military_losses = apply_battle_military_losses(
         world,
@@ -2705,6 +2755,7 @@ def get_investable_regions(faction_name, world):
 
 def _apply_develop_mutations(region, faction_name, project_type, resource_focus, world):
     """Apply the field mutations for a completed development project. Returns project_amount."""
+    established_before = dict(region.resource_established or {})
     project_amount = 0.0
     if project_type == "introduce_grain":
         region.resource_established[RESOURCE_GRAIN] = min(
@@ -2831,6 +2882,17 @@ def _apply_develop_mutations(region, faction_name, project_type, resource_focus,
         if region.road_level > 0:
             region.road_level = round(min(1.8, region.road_level + 0.05), 2)
         project_amount = 0.22
+    from src.evaluation.audit import record_established_change
+
+    for commodity in sorted(set(established_before) | set(region.resource_established or {})):
+        record_established_change(
+            region,
+            commodity,
+            established_before.get(commodity, 0.0),
+            region.resource_established.get(commodity, 0.0),
+            cause="development",
+            phase="faction_actions",
+        )
     return project_amount
 
 
@@ -2925,7 +2987,12 @@ def complete_siege_project(faction_name, project, world):
     actual_failure_penalty = 0
 
     if succeeded:
-        apply_region_population_loss(target_region, POPULATION_ATTACK_SUCCESS_LOSS)
+        apply_region_population_loss(
+            target_region,
+            POPULATION_ATTACK_SUCCESS_LOSS,
+            audit_cause="combat-loss",
+            audit_phase="advance_projects",
+        )
         apply_region_resource_damage(
             target_region,
             {RESOURCE_GRAIN: 0.06, RESOURCE_LIVESTOCK: 0.05, RESOURCE_TIMBER: 0.04},
@@ -2933,13 +3000,31 @@ def complete_siege_project(faction_name, project, world):
         handle_region_owner_change(target_region, faction_name, world)
         set_region_unrest(target_region, target_region.unrest + 0.35)
     else:
-        apply_region_population_loss(target_region, POPULATION_ATTACK_FAILURE_LOSS)
+        apply_region_population_loss(
+            target_region,
+            POPULATION_ATTACK_FAILURE_LOSS,
+            audit_cause="combat-loss",
+            audit_phase="advance_projects",
+        )
         apply_region_resource_damage(
             target_region,
             {RESOURCE_GRAIN: 0.03, RESOURCE_LIVESTOCK: 0.025, RESOURCE_TIMBER: 0.02},
         )
-        actual_failure_penalty = min(ATTACK_FAILURE_PENALTY, attacker.treasury)
+        actual_failure_penalty = min(
+            ATTACK_FAILURE_PENALTY,
+            max(0.0, float(attacker.treasury)),
+        )
+        treasury_before_penalty = attacker.treasury
         attacker.treasury -= actual_failure_penalty
+        from src.evaluation.audit import record_faction_treasury_change
+
+        record_faction_treasury_change(
+            faction_name,
+            treasury_before_penalty,
+            attacker.treasury,
+            cause="penalty",
+            phase="advance_projects",
+        )
 
     world.events.append(Event(
         turn=world.turn,
@@ -3041,7 +3126,17 @@ def complete_expansion_project(faction_name, project, world):
     current_owner = target_region.owner
     if current_owner is not None and current_owner != faction_name:
         refund = int(project.details.get("expansion_cost", 0))
+        treasury_before_refund = faction.treasury
         faction.treasury += refund
+        from src.evaluation.audit import record_faction_treasury_change
+
+        record_faction_treasury_change(
+            faction_name,
+            treasury_before_refund,
+            faction.treasury,
+            cause="refund",
+            phase="advance_projects",
+        )
         world.events.append(Event(
             turn=world.turn,
             type="expansion_cancelled",
@@ -3087,7 +3182,11 @@ def complete_expansion_project(faction_name, project, world):
             )
             transferred_population = min(transferred_population, population_source.population)
         transferred_population = transfer_region_population(
-            population_source, target_region, transferred_population
+            population_source,
+            target_region,
+            transferred_population,
+            audit_cause="expansion-transfer",
+            audit_phase="advance_projects",
         )
 
     region_display_name = assign_region_founding_name(

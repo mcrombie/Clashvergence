@@ -571,7 +571,13 @@ def apply_shock_population_losses(world: WorldState) -> None:
         crisis = max(famine * 0.012, epidemic * 0.016)
         if crisis <= 0.0:
             continue
-        loss = apply_region_population_loss(region, crisis, minimum_loss=1)
+        loss = apply_region_population_loss(
+            region,
+            crisis,
+            minimum_loss=1,
+            audit_cause="shock-loss",
+            audit_phase="post_action",
+        )
         if loss > 0:
             world.events.append(Event(
                 turn=world.turn,

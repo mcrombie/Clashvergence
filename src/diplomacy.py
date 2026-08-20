@@ -741,8 +741,41 @@ def _apply_war_settlement(
 
             if treasury_transfer > 0.0:
                 treasury_transfer = round(treasury_transfer, 2)
-                losing_faction.treasury = round(float(losing_faction.treasury) - treasury_transfer, 2)
-                winning_faction.treasury = round(float(winning_faction.treasury) + treasury_transfer, 2)
+                losing_treasury_before = float(losing_faction.treasury)
+                winning_treasury_before = float(winning_faction.treasury)
+                losing_faction.treasury = round(losing_treasury_before - treasury_transfer, 2)
+                winning_faction.treasury = round(winning_treasury_before + treasury_transfer, 2)
+                from src.evaluation.audit import (
+                    faction_treasury_account,
+                    record_faction_treasury_change,
+                    record_treasury_transfer,
+                )
+
+                record_treasury_transfer(
+                    source_account=faction_treasury_account(loser),
+                    source_faction=loser,
+                    target_account=faction_treasury_account(winner),
+                    target_faction=winner,
+                    amount=treasury_transfer,
+                    phase="diplomatic_update",
+                    details={"kind": "peace_term", "peace_term": peace_term},
+                )
+                record_faction_treasury_change(
+                    loser,
+                    losing_treasury_before - treasury_transfer,
+                    losing_faction.treasury,
+                    cause="quantization",
+                    phase="diplomatic_update",
+                    details={"kind": "peace_term_rounding", "peace_term": peace_term},
+                )
+                record_faction_treasury_change(
+                    winner,
+                    winning_treasury_before + treasury_transfer,
+                    winning_faction.treasury,
+                    cause="quantization",
+                    phase="diplomatic_update",
+                    details={"kind": "peace_term_rounding", "peace_term": peace_term},
+                )
 
             if peace_term in {"recognize_claim", "recognize_claimant", "recognize_regime"}:
                 winning_faction.succession.legitimacy = round(
@@ -1186,8 +1219,41 @@ def apply_tributary_flows(
         if tribute_paid <= 0.0:
             continue
 
-        subordinate.treasury = round(float(subordinate.treasury) - tribute_paid, 2)
-        overlord.treasury = round(float(overlord.treasury) + tribute_paid, 2)
+        subordinate_treasury_before = float(subordinate.treasury)
+        overlord_treasury_before = float(overlord.treasury)
+        subordinate.treasury = round(subordinate_treasury_before - tribute_paid, 2)
+        overlord.treasury = round(overlord_treasury_before + tribute_paid, 2)
+        from src.evaluation.audit import (
+            faction_treasury_account,
+            record_faction_treasury_change,
+            record_treasury_transfer,
+        )
+
+        record_treasury_transfer(
+            source_account=faction_treasury_account(subordinate_name),
+            source_faction=subordinate_name,
+            target_account=faction_treasury_account(overlord_name),
+            target_faction=overlord_name,
+            amount=tribute_paid,
+            phase="diplomatic_update",
+            details={"kind": "tribute"},
+        )
+        record_faction_treasury_change(
+            subordinate_name,
+            subordinate_treasury_before - tribute_paid,
+            subordinate.treasury,
+            cause="quantization",
+            phase="diplomatic_update",
+            details={"kind": "tribute_rounding"},
+        )
+        record_faction_treasury_change(
+            overlord_name,
+            overlord_treasury_before + tribute_paid,
+            overlord.treasury,
+            cause="quantization",
+            phase="diplomatic_update",
+            details={"kind": "tribute_rounding"},
+        )
         subordinate.tribute_paid = round(subordinate.tribute_paid + tribute_paid, 2)
         overlord.tribute_income = round(overlord.tribute_income + tribute_paid, 2)
 

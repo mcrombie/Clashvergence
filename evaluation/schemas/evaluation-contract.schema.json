@@ -1,0 +1,126 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://clashvergence.local/schemas/evaluation-contract-v1.json",
+  "title": "Clashvergence evaluation contract v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "contract_id",
+    "status",
+    "implementation_base_commit",
+    "seed_list",
+    "run_identity",
+    "determinism",
+    "invariants",
+    "performance",
+    "narrative",
+    "publication",
+    "out_of_scope"
+  ],
+  "properties": {
+    "schema": {"const": "clashvergence.evaluation_contract/1"},
+    "contract_id": {"type": "string", "minLength": 1},
+    "status": {"const": "frozen"},
+    "implementation_base_commit": {"type": "string", "pattern": "^[0-9a-f]{40}$"},
+    "seed_list": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {"type": "string", "minLength": 1}
+    },
+    "run_identity": {
+      "type": "object",
+      "required": [
+        "runs_of_record_require_clean_tree",
+        "commit_algorithm",
+        "implementation_base_relation",
+        "producing_commit_binding",
+        "contract_source_rule",
+        "declared_committed_input_rule",
+        "live_external_side_effect_rule",
+        "revalidation_observations",
+        "dirty_diagnostic_stability_rule",
+        "pre_measurement_execution_revalidation_point",
+        "pre_external_side_effect_revalidation_points",
+        "final_seal_revalidation_point",
+        "provenance_drift_terminal_status"
+      ],
+      "properties": {
+        "runs_of_record_require_clean_tree": {"const": true},
+        "commit_algorithm": {"const": "git-rev-parse-HEAD"},
+        "implementation_base_relation": {"const": "ancestor-or-equal-of-producing-head"},
+        "producing_commit_binding": {"const": "materialized-contract.repository.commit"},
+        "contract_source_rule": {"const": "inside-repository-tracked-at-producing-head-and-byte-identical"},
+        "declared_committed_input_rule": {"const": "inside-repository-tracked-at-producing-head-and-byte-identical"},
+        "live_external_side_effect_rule": {"const": "run-of-record-only"},
+        "revalidation_observations": {
+          "const": [
+            "producing-head-unchanged",
+            "run-of-record-working-tree-clean",
+            "contract-bytes-identical-to-producing-head",
+            "each-declared-input-bytes-identical-to-producing-head"
+          ]
+        },
+        "dirty_diagnostic_stability_rule": {"const": "same-producing-head-and-unchanged-working-tree-fingerprint-and-source-bytes"},
+        "pre_measurement_execution_revalidation_point": {"const": "immediately-before-suite-or-worker-launch"},
+        "pre_external_side_effect_revalidation_points": {
+          "const": [
+            "before-pricing-manifest-load",
+            "immediately-before-each-provider-attempt"
+          ]
+        },
+        "final_seal_revalidation_point": {"const": "immediately-before-result-and-manifest-write"},
+        "provenance_drift_terminal_status": {"const": "invalid"}
+      }
+    },
+    "determinism": {
+      "type": "object",
+      "required": ["replicas_per_case", "python_hash_seeds", "artifacts", "configs", "byte_contract"]
+    },
+    "invariants": {
+      "type": "object",
+      "required": ["integer_exact", "epsilon", "definitions", "configs", "violation_rate_formula"]
+    },
+    "performance": {
+      "type": "object",
+      "required": ["repetitions_per_cell", "turns_per_repetition", "timing_boundary", "map_scaling_axis", "faction_scaling_axis", "memory"],
+      "properties": {
+        "memory": {
+          "type": "object",
+          "required": ["baseline"],
+          "properties": {
+            "baseline": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "metric",
+                "turn",
+                "gc_collections_before_sample",
+                "sample_phase",
+                "sample_timing",
+                "intermediate_sample_phase",
+                "intermediate_sample_role"
+              ],
+              "properties": {
+                "metric": {"const": "baseline_rss_bytes"},
+                "turn": {"const": 0},
+                "gc_collections_before_sample": {"const": 2},
+                "sample_phase": {"const": "post_stabilization_gc_baseline"},
+                "sample_timing": {"const": "immediately after the second turn-zero garbage collection and before the first normal turn"},
+                "intermediate_sample_phase": {"const": "post_first_stabilization_gc_diagnostic"},
+                "intermediate_sample_role": {"const": "included-in-observed-peak-only"}
+              }
+            }
+          }
+        }
+      }
+    },
+    "narrative": {
+      "type": "object",
+      "required": ["target", "calls_per_case", "application_retries", "sdk_retries", "timeout_seconds", "pricing_manifest", "live_enabled"]
+    },
+    "publication": {"type": "object"},
+    "out_of_scope": {"type": "array", "items": {"type": "string"}}
+  }
+}

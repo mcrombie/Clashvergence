@@ -353,6 +353,8 @@ def migrate_band_to_region(
             source_region,
             target_region,
             max(0, mobile_population),
+            audit_cause="expansion-transfer",
+            audit_phase="social_forms",
         )
     region_display_name = assign_region_founding_name(
         world,
@@ -1142,7 +1144,45 @@ def _split_nomadic_tribe(
     )
     world.factions[display_name] = splinter
     register_culture_name(world, culture_name)
-    faction.treasury = max(0, faction.treasury - splinter.treasury)
+    parent_treasury_before_split = float(faction.treasury)
+    transferred_treasury = min(
+        float(splinter.treasury),
+        max(0.0, parent_treasury_before_split),
+    )
+    faction.treasury = max(0, parent_treasury_before_split - splinter.treasury)
+    from src.evaluation.audit import (
+        faction_treasury_account,
+        record_faction_treasury_change,
+        record_treasury_transfer,
+    )
+
+    if transferred_treasury > 0:
+        record_treasury_transfer(
+            source_account=faction_treasury_account(faction_name),
+            source_faction=faction_name,
+            target_account=faction_treasury_account(display_name),
+            target_faction=display_name,
+            amount=transferred_treasury,
+            phase="social_forms",
+            details={"kind": "nomadic_fragmentation"},
+        )
+    if parent_treasury_before_split < 0:
+        record_faction_treasury_change(
+            faction_name,
+            parent_treasury_before_split,
+            0,
+            cause="minted-grant",
+            phase="social_forms",
+            details={"kind": "nomadic_fragmentation_debt_forgiveness"},
+        )
+    record_faction_treasury_change(
+        display_name,
+        transferred_treasury,
+        splinter.treasury,
+        cause="minted-grant",
+        phase="social_forms",
+        details={"kind": "nomadic_fragmentation_minimum_grant"},
+    )
     handle_region_owner_change(split_region, display_name, world)
     refresh_culture_roots(world)
     splinter.known_regions = [split_region.name, *split_region.neighbors]

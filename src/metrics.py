@@ -552,7 +552,10 @@ def analyze_competition_metrics(world):
     faction_names = set(world.factions)
     for snapshot in snapshots:
         faction_names.update(snapshot["factions"])
-    faction_names = list(faction_names)
+    # These names are emitted into reports and narrative-generator input.
+    # Iterating the set directly made those byte artifacts depend on
+    # PYTHONHASHSEED even when the simulation seed and config were identical.
+    faction_names = sorted(faction_names)
     eliminations = {
         faction_name: {
             "eliminated": False,

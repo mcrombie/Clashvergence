@@ -1,0 +1,9 @@
+{
+  "schema": "clashvergence.narrative_pricing/1",
+  "currency": "USD",
+  "status": "owner-input-required",
+  "effective_at": null,
+  "source_url": null,
+  "authorized_spend_usd": null,
+  "models": {}
+}
