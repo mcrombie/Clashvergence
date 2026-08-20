@@ -1,0 +1,326 @@
+{
+  "schema_version": 1,
+  "id": "immortal_empires_lite",
+  "map_file": "immortal_empires_lite.cmap.json",
+  "description": "A compact fan-scenario laboratory for paired-seed campaign experiments with asymmetric powers, religious corruption, authored diplomacy, scheduled shocks, and a delayed northern crisis.",
+  "default_turns": 120,
+  "reference_condition": "full",
+  "factions": {
+    "Faction1": {
+      "label": "Reikland Coalition",
+      "alignment": "order",
+      "polity_tier": "state",
+      "government_form": "monarchy",
+      "treasury": 18,
+      "military_tradition": 0.68,
+      "religion": "Cult of Sigmar",
+      "religion_profile": {
+        "religious_legitimacy": 0.78,
+        "clergy_support": 0.68,
+        "religious_tolerance": 0.55,
+        "religious_zeal": 0.68,
+        "state_cult_strength": 0.76
+      },
+      "region_defaults": {
+        "infrastructure_level": 0.45,
+        "road_level": 0.35,
+        "market_level": 0.25,
+        "fortification_level": 0.25,
+        "garrison_strength": 0.35
+      }
+    },
+    "Faction2": {
+      "label": "Karaz Ankor Holds",
+      "alignment": "order",
+      "polity_tier": "state",
+      "government_form": "council",
+      "treasury": 16,
+      "military_tradition": 0.82,
+      "religion": "Ancestor Gods",
+      "religion_profile": {
+        "religious_legitimacy": 0.82,
+        "clergy_support": 0.72,
+        "religious_tolerance": 0.35,
+        "religious_zeal": 0.7,
+        "state_cult_strength": 0.75
+      },
+      "region_defaults": {
+        "infrastructure_level": 0.4,
+        "road_level": 0.25,
+        "fortification_level": 0.65,
+        "garrison_strength": 0.6,
+        "logistics_node_level": 0.4
+      }
+    },
+    "Faction3": {
+      "label": "Ulthuan Sea Courts",
+      "alignment": "order",
+      "polity_tier": "state",
+      "government_form": "council",
+      "treasury": 20,
+      "military_tradition": 0.68,
+      "religion": "Asuryan Pantheon",
+      "religion_profile": {
+        "religious_legitimacy": 0.76,
+        "clergy_support": 0.62,
+        "religious_tolerance": 0.66,
+        "religious_zeal": 0.55,
+        "state_cult_strength": 0.68
+      },
+      "region_defaults": {
+        "infrastructure_level": 0.5,
+        "market_level": 0.45,
+        "naval_base_level": 0.5,
+        "fortification_level": 0.25,
+        "garrison_strength": 0.35
+      }
+    },
+    "Faction4": {
+      "label": "Great Waaagh",
+      "alignment": "destruction",
+      "polity_tier": "chiefdom",
+      "government_form": "leader",
+      "treasury": 12,
+      "military_tradition": 0.8,
+      "religion": "Gork and Mork",
+      "religion_profile": {
+        "religious_legitimacy": 0.64,
+        "clergy_support": 0.52,
+        "religious_tolerance": 0.2,
+        "religious_zeal": 0.85,
+        "state_cult_strength": 0.56
+      },
+      "region_defaults": {
+        "infrastructure_level": 0.15,
+        "fortification_level": 0.25,
+        "garrison_strength": 0.6,
+        "logistics_node_level": 0.15
+      }
+    },
+    "Faction5": {
+      "label": "Sylvania Midnight Court",
+      "alignment": "undead",
+      "polity_tier": "state",
+      "government_form": "monarchy",
+      "treasury": 16,
+      "military_tradition": 0.75,
+      "religion": "Morrite Court Rites",
+      "religion_profile": {
+        "religious_legitimacy": 0.72,
+        "clergy_support": 0.72,
+        "religious_tolerance": 0.22,
+        "religious_zeal": 0.78,
+        "state_cult_strength": 0.82
+      },
+      "region_defaults": {
+        "infrastructure_level": 0.35,
+        "shrine_level": 0.5,
+        "fortification_level": 0.55,
+        "garrison_strength": 0.55
+      }
+    },
+    "Faction6": {
+      "label": "Grand Cathay Bastions",
+      "alignment": "order",
+      "polity_tier": "state",
+      "government_form": "monarchy",
+      "treasury": 19,
+      "military_tradition": 0.72,
+      "religion": "Celestial Court",
+      "religion_profile": {
+        "religious_legitimacy": 0.8,
+        "clergy_support": 0.66,
+        "religious_tolerance": 0.58,
+        "religious_zeal": 0.62,
+        "state_cult_strength": 0.74
+      },
+      "region_defaults": {
+        "infrastructure_level": 0.55,
+        "road_level": 0.5,
+        "fortification_level": 0.65,
+        "garrison_strength": 0.55,
+        "logistics_node_level": 0.5
+      }
+    },
+    "Faction7": {
+      "label": "Under-Empire Clans",
+      "alignment": "destruction",
+      "polity_tier": "state",
+      "government_form": "council",
+      "treasury": 14,
+      "military_tradition": 0.77,
+      "religion": "Underway Ancestor Rites",
+      "religion_profile": {
+        "religious_legitimacy": 0.6,
+        "clergy_support": 0.74,
+        "religious_tolerance": 0.18,
+        "religious_zeal": 0.82,
+        "state_cult_strength": 0.7
+      },
+      "region_defaults": {
+        "infrastructure_level": 0.35,
+        "storehouse_level": 0.3,
+        "fortification_level": 0.3,
+        "garrison_strength": 0.6
+      }
+    },
+    "Faction8": {
+      "label": "Lustria Temple-Cities",
+      "alignment": "order",
+      "polity_tier": "state",
+      "government_form": "council",
+      "treasury": 15,
+      "military_tradition": 0.7,
+      "religion": "The Great Plan",
+      "religion_profile": {
+        "religious_legitimacy": 0.86,
+        "clergy_support": 0.84,
+        "religious_tolerance": 0.3,
+        "religious_zeal": 0.78,
+        "state_cult_strength": 0.88
+      },
+      "region_defaults": {
+        "infrastructure_level": 0.3,
+        "irrigation_level": 0.35,
+        "shrine_level": 0.55,
+        "fortification_level": 0.45,
+        "garrison_strength": 0.5
+      }
+    },
+    "Faction9": {
+      "label": "Naggaroth Dreadlords",
+      "alignment": "destruction",
+      "polity_tier": "state",
+      "government_form": "oligarchy",
+      "treasury": 18,
+      "military_tradition": 0.84,
+      "religion": "Cytharai Cults",
+      "religion_profile": {
+        "religious_legitimacy": 0.7,
+        "clergy_support": 0.62,
+        "religious_tolerance": 0.16,
+        "religious_zeal": 0.8,
+        "state_cult_strength": 0.72
+      },
+      "region_defaults": {
+        "infrastructure_level": 0.45,
+        "market_level": 0.3,
+        "naval_base_level": 0.45,
+        "fortification_level": 0.4,
+        "garrison_strength": 0.6
+      }
+    },
+    "Faction10": {
+      "label": "Nehekhara Dynasties",
+      "alignment": "undead",
+      "polity_tier": "state",
+      "government_form": "monarchy",
+      "treasury": 16,
+      "military_tradition": 0.8,
+      "religion": "Nehekharan Mortuary Cult",
+      "religion_profile": {
+        "religious_legitimacy": 0.84,
+        "clergy_support": 0.8,
+        "religious_tolerance": 0.28,
+        "religious_zeal": 0.76,
+        "state_cult_strength": 0.86
+      },
+      "region_defaults": {
+        "infrastructure_level": 0.35,
+        "irrigation_level": 0.45,
+        "shrine_level": 0.55,
+        "fortification_level": 0.55,
+        "garrison_strength": 0.55
+      }
+    },
+    "Faction11": {
+      "label": "Ruinous Host",
+      "alignment": "chaos",
+      "polity_tier": "state",
+      "government_form": "council",
+      "treasury": 25,
+      "military_tradition": 0.95,
+      "religion": "Northern Ancestor Rites",
+      "religion_profile": {
+        "religious_legitimacy": 0.72,
+        "clergy_support": 0.74,
+        "religious_tolerance": 0.08,
+        "religious_zeal": 0.95,
+        "state_cult_strength": 0.9
+      },
+      "region_defaults": {
+        "infrastructure_level": 0.2,
+        "fortification_level": 0.35,
+        "garrison_strength": 0.85,
+        "logistics_node_level": 0.55
+      }
+    }
+  },
+  "initial_diplomacy": [
+    {"a": "Faction1", "b": "Faction2", "status": "alliance", "score": 34, "trust": 32, "grievance": 0, "years_at_peace": 4},
+    {"a": "Faction1", "b": "Faction3", "status": "non_aggression_pact", "score": 20, "trust": 18, "grievance": 0, "years_at_peace": 3},
+    {"a": "Faction1", "b": "Faction4", "status": "rival", "score": -32, "trust": 0, "grievance": 36, "years_at_peace": 0},
+    {"a": "Faction1", "b": "Faction5", "status": "rival", "score": -38, "trust": 0, "grievance": 42, "years_at_peace": 0},
+    {"a": "Faction1", "b": "Faction6", "status": "non_aggression_pact", "score": 18, "trust": 16, "grievance": 0, "years_at_peace": 2},
+    {"a": "Faction2", "b": "Faction4", "status": "rival", "score": -35, "trust": 0, "grievance": 40, "years_at_peace": 0},
+    {"a": "Faction3", "b": "Faction9", "status": "rival", "score": -42, "trust": 0, "grievance": 48, "years_at_peace": 0},
+    {"a": "Faction5", "b": "Faction10", "status": "non_aggression_pact", "score": 18, "trust": 14, "grievance": 0, "years_at_peace": 2},
+    {"a": "Faction6", "b": "Faction7", "status": "rival", "score": -28, "trust": 0, "grievance": 34, "years_at_peace": 0},
+    {"a": "Faction8", "b": "Faction9", "status": "rival", "score": -32, "trust": 0, "grievance": 38, "years_at_peace": 0},
+    {"a": "Faction1", "b": "Faction11", "status": "rival", "score": -60, "trust": 0, "grievance": 60, "years_at_peace": 0},
+    {"a": "Faction3", "b": "Faction11", "status": "rival", "score": -55, "trust": 0, "grievance": 55, "years_at_peace": 0},
+    {"a": "Faction6", "b": "Faction11", "status": "rival", "score": -60, "trust": 0, "grievance": 60, "years_at_peace": 0}
+  ],
+  "corruption": {
+    "faction_religions": {
+      "Faction5": "Midnight Corruption",
+      "Faction7": "Under-Empire Taint",
+      "Faction11": "Ruinous Corruption"
+    },
+    "initial_seeds": [
+      {"region": "ow_sylvania", "religion": "Midnight Corruption", "share": 0.75},
+      {"region": "ow_ostermark", "religion": "Midnight Corruption", "share": 0.35},
+      {"region": "ow_skavenblight", "religion": "Under-Empire Taint", "share": 0.8},
+      {"region": "ow_border_princes", "religion": "Under-Empire Taint", "share": 0.45},
+      {"region": "ow_norsca", "religion": "Ruinous Corruption", "share": 0.2},
+      {"region": "east_chaos_steppe", "religion": "Ruinous Corruption", "share": 0.25}
+    ],
+    "spread_rate": 0.04
+  },
+  "scheduled_shocks": [
+    {
+      "id": "long_winter",
+      "turn": 30,
+      "kind": "climate_anomaly",
+      "origin_region": "east_great_bastion",
+      "intensity": 0.62,
+      "duration_turns": 6,
+      "label": "The Long Winter"
+    },
+    {
+      "id": "red_pox",
+      "turn": 75,
+      "kind": "epidemic",
+      "origin_region": "ow_reikland",
+      "intensity": 0.58,
+      "duration_turns": 5,
+      "label": "The Red Pox"
+    },
+    {
+      "id": "shattered_sea_lanes",
+      "turn": 100,
+      "kind": "trade_collapse",
+      "origin_region": "ult_lothern",
+      "intensity": 0.72,
+      "duration_turns": 6,
+      "label": "The Shattered Sea Lanes"
+    }
+  ],
+  "crisis_faction": "Faction11",
+  "conditions": {
+    "full": {"corruption_enabled": true, "crisis_enabled": true},
+    "no_corruption": {"corruption_enabled": false, "crisis_enabled": true},
+    "no_crisis": {"corruption_enabled": true, "crisis_enabled": false},
+    "plain": {"corruption_enabled": false, "crisis_enabled": false}
+  }
+}

@@ -1,0 +1,719 @@
+{
+  "description": "Immortal Empires Lite: a compact fan-scenario campaign graph with ten active powers and one delayed crisis host.",
+  "num_factions": 11,
+  "regions": {
+    "ow_norsca": {
+      "neighbors": ["ow_kislev", "ow_marienburg"],
+      "owner": null,
+      "resources": 2,
+      "display_name": "Norscan Coast",
+      "founding_name": "Norscan Coast",
+      "terrain_tags": ["coast", "highland"],
+      "climate": "Dfc",
+      "position": {"x": 0.34, "y": 0.14}
+    },
+    "ow_kislev": {
+      "neighbors": ["ow_norsca", "ow_middenland", "ow_reikland"],
+      "owner": null,
+      "resources": 3,
+      "display_name": "Kislev March",
+      "founding_name": "Kislev March",
+      "terrain_tags": ["riverland", "plains"],
+      "climate": "Dfb",
+      "position": {"x": 0.41, "y": 0.14}
+    },
+    "ow_middenland": {
+      "neighbors": ["ow_kislev", "ow_ostermark", "ow_talabecland"],
+      "owner": null,
+      "resources": 3,
+      "display_name": "Middenland",
+      "founding_name": "Middenland",
+      "terrain_tags": ["forest", "hills"],
+      "climate": "Cfb",
+      "position": {"x": 0.48, "y": 0.14}
+    },
+    "ow_ostermark": {
+      "neighbors": ["ow_middenland", "ow_worlds_edge_north", "ow_sylvania"],
+      "owner": "Faction5",
+      "resources": 3,
+      "display_name": "Ostermark",
+      "founding_name": "Ostermark",
+      "terrain_tags": ["forest", "plains"],
+      "climate": "Dfb",
+      "position": {"x": 0.55, "y": 0.14}
+    },
+    "ow_worlds_edge_north": {
+      "neighbors": ["ow_ostermark", "ow_silver_road", "east_mountains_of_mourn"],
+      "owner": "Faction2",
+      "resources": 4,
+      "display_name": "Northern World's Edge",
+      "founding_name": "Northern World's Edge",
+      "terrain_tags": ["highland", "hills"],
+      "climate": "Dfc",
+      "position": {"x": 0.62, "y": 0.14}
+    },
+    "ow_marienburg": {
+      "neighbors": ["ow_norsca", "ow_reikland", "ow_bretonnia"],
+      "owner": null,
+      "resources": 4,
+      "display_name": "Marienburg",
+      "founding_name": "Marienburg",
+      "terrain_tags": ["coast", "riverland"],
+      "climate": "Cfb",
+      "position": {"x": 0.34, "y": 0.28}
+    },
+    "ow_reikland": {
+      "neighbors": ["ow_kislev", "ow_marienburg", "ow_talabecland", "ow_athel_loren"],
+      "owner": "Faction1",
+      "resources": 4,
+      "display_name": "Reikland",
+      "founding_name": "Reikland",
+      "terrain_tags": ["riverland", "plains"],
+      "climate": "Cfb",
+      "position": {"x": 0.41, "y": 0.28}
+    },
+    "ow_talabecland": {
+      "neighbors": ["ow_middenland", "ow_reikland", "ow_sylvania", "ow_border_princes"],
+      "owner": "Faction1",
+      "resources": 3,
+      "display_name": "Talabecland",
+      "founding_name": "Talabecland",
+      "terrain_tags": ["forest", "riverland"],
+      "climate": "Cfb",
+      "position": {"x": 0.48, "y": 0.28}
+    },
+    "ow_sylvania": {
+      "neighbors": ["ow_ostermark", "ow_talabecland", "ow_silver_road", "ow_eight_peaks"],
+      "owner": "Faction5",
+      "resources": 4,
+      "display_name": "Sylvania",
+      "founding_name": "Sylvania",
+      "terrain_tags": ["forest", "hills"],
+      "climate": "Dfb",
+      "position": {"x": 0.55, "y": 0.28}
+    },
+    "ow_silver_road": {
+      "neighbors": ["ow_worlds_edge_north", "ow_sylvania", "ow_black_crag"],
+      "owner": "Faction2",
+      "resources": 4,
+      "display_name": "The Silver Road",
+      "founding_name": "The Silver Road",
+      "terrain_tags": ["highland", "riverland"],
+      "climate": "Dfb",
+      "position": {"x": 0.62, "y": 0.28}
+    },
+    "ow_bretonnia": {
+      "neighbors": ["ow_marienburg", "ow_athel_loren", "ow_estalia"],
+      "owner": null,
+      "resources": 3,
+      "display_name": "Bretonnian Coast",
+      "founding_name": "Bretonnian Coast",
+      "terrain_tags": ["coast", "plains"],
+      "climate": "Cfb",
+      "position": {"x": 0.34, "y": 0.42}
+    },
+    "ow_athel_loren": {
+      "neighbors": ["ow_reikland", "ow_bretonnia", "ow_border_princes", "ow_tilea"],
+      "owner": null,
+      "resources": 2,
+      "display_name": "Athel Loren",
+      "founding_name": "Athel Loren",
+      "terrain_tags": ["forest"],
+      "climate": "Cfb",
+      "position": {"x": 0.41, "y": 0.42}
+    },
+    "ow_border_princes": {
+      "neighbors": ["ow_talabecland", "ow_athel_loren", "ow_eight_peaks", "ow_skavenblight"],
+      "owner": "Faction7",
+      "resources": 3,
+      "display_name": "Border Princes Underway",
+      "founding_name": "Border Princes Underway",
+      "terrain_tags": ["hills", "plains"],
+      "climate": "Csa",
+      "position": {"x": 0.48, "y": 0.42}
+    },
+    "ow_eight_peaks": {
+      "neighbors": ["ow_sylvania", "ow_border_princes", "ow_black_crag", "ow_badlands"],
+      "owner": null,
+      "resources": 4,
+      "display_name": "Eight Peaks",
+      "founding_name": "Eight Peaks",
+      "terrain_tags": ["highland", "hills"],
+      "climate": "BSk",
+      "position": {"x": 0.55, "y": 0.42}
+    },
+    "ow_black_crag": {
+      "neighbors": ["ow_silver_road", "ow_eight_peaks", "ow_dark_lands_gate"],
+      "owner": "Faction4",
+      "resources": 4,
+      "display_name": "Black Crag",
+      "founding_name": "Black Crag",
+      "terrain_tags": ["highland", "steppe"],
+      "climate": "BSk",
+      "position": {"x": 0.62, "y": 0.42}
+    },
+    "ow_estalia": {
+      "neighbors": ["ow_bretonnia", "ow_tilea"],
+      "owner": null,
+      "resources": 3,
+      "display_name": "Estalia",
+      "founding_name": "Estalia",
+      "terrain_tags": ["coast", "plains"],
+      "climate": "Csa",
+      "position": {"x": 0.34, "y": 0.56}
+    },
+    "ow_tilea": {
+      "neighbors": ["ow_athel_loren", "ow_estalia", "ow_skavenblight"],
+      "owner": null,
+      "resources": 4,
+      "display_name": "Tilea",
+      "founding_name": "Tilea",
+      "terrain_tags": ["coast", "hills"],
+      "climate": "Csa",
+      "position": {"x": 0.41, "y": 0.56}
+    },
+    "ow_skavenblight": {
+      "neighbors": ["ow_border_princes", "ow_tilea", "ow_badlands"],
+      "owner": "Faction7",
+      "resources": 4,
+      "display_name": "Skavenblight",
+      "founding_name": "Skavenblight",
+      "terrain_tags": ["coast", "marsh"],
+      "climate": "Cfa",
+      "position": {"x": 0.48, "y": 0.56}
+    },
+    "ow_badlands": {
+      "neighbors": ["ow_eight_peaks", "ow_skavenblight", "ow_dark_lands_gate"],
+      "owner": null,
+      "resources": 2,
+      "display_name": "The Badlands",
+      "founding_name": "The Badlands",
+      "terrain_tags": ["hills", "steppe"],
+      "climate": "BSh",
+      "position": {"x": 0.55, "y": 0.56}
+    },
+    "ow_dark_lands_gate": {
+      "neighbors": ["ow_black_crag", "ow_badlands", "east_dark_lands"],
+      "owner": "Faction4",
+      "resources": 3,
+      "display_name": "Dark Lands Gate",
+      "founding_name": "Dark Lands Gate",
+      "terrain_tags": ["hills", "steppe"],
+      "climate": "BWk",
+      "position": {"x": 0.62, "y": 0.56}
+    },
+    "east_chaos_steppe": {
+      "neighbors": ["east_great_bastion", "east_mountains_of_mourn"],
+      "owner": null,
+      "resources": 1,
+      "display_name": "Chaos Steppe",
+      "founding_name": "Chaos Steppe",
+      "terrain_tags": ["highland", "steppe"],
+      "climate": "ET",
+      "position": {"x": 0.70, "y": 0.16}
+    },
+    "east_great_bastion": {
+      "neighbors": ["east_chaos_steppe", "east_wei_jin", "east_nan_gau"],
+      "owner": "Faction6",
+      "resources": 4,
+      "display_name": "The Great Bastion",
+      "founding_name": "The Great Bastion",
+      "terrain_tags": ["highland", "steppe"],
+      "climate": "Dwb",
+      "position": {"x": 0.78, "y": 0.16}
+    },
+    "east_wei_jin": {
+      "neighbors": ["east_great_bastion", "east_celestial_lake", "east_ivory_road"],
+      "owner": "Faction6",
+      "resources": 4,
+      "display_name": "Wei-Jin",
+      "founding_name": "Wei-Jin",
+      "terrain_tags": ["riverland", "plains"],
+      "climate": "Dwa",
+      "position": {"x": 0.86, "y": 0.16}
+    },
+    "east_celestial_lake": {
+      "neighbors": ["east_wei_jin", "east_warpstone_desert"],
+      "owner": null,
+      "resources": 4,
+      "display_name": "Celestial Lake",
+      "founding_name": "Celestial Lake",
+      "terrain_tags": ["coast", "plains"],
+      "climate": "Cwa",
+      "position": {"x": 0.94, "y": 0.16}
+    },
+    "east_mountains_of_mourn": {
+      "neighbors": ["east_chaos_steppe", "east_nan_gau", "east_dark_lands", "ow_worlds_edge_north"],
+      "owner": null,
+      "resources": 3,
+      "display_name": "Mountains of Mourn",
+      "founding_name": "Mountains of Mourn",
+      "terrain_tags": ["highland"],
+      "climate": "Dfc",
+      "position": {"x": 0.70, "y": 0.32}
+    },
+    "east_nan_gau": {
+      "neighbors": ["east_great_bastion", "east_mountains_of_mourn", "east_ivory_road", "east_dragon_isles"],
+      "owner": null,
+      "resources": 4,
+      "display_name": "Nan-Gau",
+      "founding_name": "Nan-Gau",
+      "terrain_tags": ["riverland", "hills"],
+      "climate": "Cwa",
+      "position": {"x": 0.78, "y": 0.32}
+    },
+    "east_ivory_road": {
+      "neighbors": ["east_wei_jin", "east_nan_gau", "east_warpstone_desert", "east_ind"],
+      "owner": null,
+      "resources": 3,
+      "display_name": "Ivory Road",
+      "founding_name": "Ivory Road",
+      "terrain_tags": ["steppe", "plains"],
+      "climate": "BSk",
+      "position": {"x": 0.86, "y": 0.32}
+    },
+    "east_warpstone_desert": {
+      "neighbors": ["east_celestial_lake", "east_ivory_road", "east_nippon_sea"],
+      "owner": null,
+      "resources": 2,
+      "display_name": "Warpstone Desert",
+      "founding_name": "Warpstone Desert",
+      "terrain_tags": ["steppe", "hills"],
+      "climate": "BWk",
+      "position": {"x": 0.94, "y": 0.32}
+    },
+    "east_dark_lands": {
+      "neighbors": ["east_mountains_of_mourn", "east_dragon_isles", "ow_dark_lands_gate"],
+      "owner": null,
+      "resources": 3,
+      "display_name": "Dark Lands",
+      "founding_name": "Dark Lands",
+      "terrain_tags": ["highland", "steppe"],
+      "climate": "BWk",
+      "position": {"x": 0.70, "y": 0.48}
+    },
+    "east_dragon_isles": {
+      "neighbors": ["east_nan_gau", "east_dark_lands", "east_ind"],
+      "owner": null,
+      "resources": 3,
+      "display_name": "Dragon Isles",
+      "founding_name": "Dragon Isles",
+      "terrain_tags": ["coast", "forest"],
+      "climate": "Am",
+      "position": {"x": 0.78, "y": 0.48}
+    },
+    "east_ind": {
+      "neighbors": ["east_ivory_road", "east_dragon_isles", "east_nippon_sea"],
+      "owner": null,
+      "resources": 4,
+      "display_name": "Coast of Ind",
+      "founding_name": "Coast of Ind",
+      "terrain_tags": ["coast", "forest"],
+      "climate": "Aw",
+      "position": {"x": 0.86, "y": 0.48}
+    },
+    "east_nippon_sea": {
+      "neighbors": ["east_warpstone_desert", "east_ind"],
+      "owner": null,
+      "resources": 3,
+      "display_name": "Nippon Sea",
+      "founding_name": "Nippon Sea",
+      "terrain_tags": ["coast", "hills"],
+      "climate": "Cfa",
+      "position": {"x": 0.94, "y": 0.48}
+    },
+    "nag_naggarond": {
+      "neighbors": ["nag_har_ganeth", "nag_black_coast"],
+      "owner": "Faction9",
+      "resources": 4,
+      "display_name": "Naggarond",
+      "founding_name": "Naggarond",
+      "terrain_tags": ["highland", "forest"],
+      "climate": "Dfc",
+      "position": {"x": 0.04, "y": 0.12}
+    },
+    "nag_har_ganeth": {
+      "neighbors": ["nag_naggarond", "nag_iron_mountains", "nag_ancient_city"],
+      "owner": "Faction9",
+      "resources": 3,
+      "display_name": "Har Ganeth",
+      "founding_name": "Har Ganeth",
+      "terrain_tags": ["highland", "hills"],
+      "climate": "Dfc",
+      "position": {"x": 0.11, "y": 0.12}
+    },
+    "nag_iron_mountains": {
+      "neighbors": ["nag_har_ganeth", "nag_chaos_coast", "nag_ashen_coast"],
+      "owner": null,
+      "resources": 4,
+      "display_name": "Iron Mountains",
+      "founding_name": "Iron Mountains",
+      "terrain_tags": ["highland"],
+      "climate": "Dfc",
+      "position": {"x": 0.18, "y": 0.12}
+    },
+    "nag_chaos_coast": {
+      "neighbors": ["nag_iron_mountains", "nag_frozen_reach"],
+      "owner": null,
+      "resources": 2,
+      "display_name": "Chaos Coast",
+      "founding_name": "Chaos Coast",
+      "terrain_tags": ["coast", "highland"],
+      "climate": "ET",
+      "position": {"x": 0.25, "y": 0.12}
+    },
+    "nag_black_coast": {
+      "neighbors": ["nag_naggarond", "nag_ancient_city"],
+      "owner": null,
+      "resources": 3,
+      "display_name": "Black Coast",
+      "founding_name": "Black Coast",
+      "terrain_tags": ["coast", "forest"],
+      "climate": "Cfc",
+      "position": {"x": 0.04, "y": 0.24}
+    },
+    "nag_ancient_city": {
+      "neighbors": ["nag_har_ganeth", "nag_black_coast", "nag_ashen_coast"],
+      "owner": null,
+      "resources": 3,
+      "display_name": "Ancient City of Quintex",
+      "founding_name": "Ancient City of Quintex",
+      "terrain_tags": ["coast", "hills"],
+      "climate": "Cfb",
+      "position": {"x": 0.11, "y": 0.24}
+    },
+    "nag_ashen_coast": {
+      "neighbors": ["nag_iron_mountains", "nag_ancient_city", "nag_frozen_reach"],
+      "owner": null,
+      "resources": 2,
+      "display_name": "Ashen Coast",
+      "founding_name": "Ashen Coast",
+      "terrain_tags": ["coast", "highland"],
+      "climate": "Dfc",
+      "position": {"x": 0.18, "y": 0.24}
+    },
+    "nag_frozen_reach": {
+      "neighbors": ["nag_chaos_coast", "nag_ashen_coast"],
+      "owner": null,
+      "resources": 1,
+      "display_name": "Frozen Reach",
+      "founding_name": "Frozen Reach",
+      "terrain_tags": ["coast", "highland"],
+      "climate": "EF",
+      "position": {"x": 0.25, "y": 0.24}
+    },
+    "ult_yvresse": {
+      "neighbors": ["ult_avelorn", "ult_lothern"],
+      "owner": null,
+      "resources": 3,
+      "display_name": "Yvresse",
+      "founding_name": "Yvresse",
+      "terrain_tags": ["coast", "hills"],
+      "climate": "Csb",
+      "position": {"x": 0.14, "y": 0.36}
+    },
+    "ult_avelorn": {
+      "neighbors": ["ult_yvresse", "ult_caledor", "ult_eataine"],
+      "owner": null,
+      "resources": 4,
+      "display_name": "Avelorn",
+      "founding_name": "Avelorn",
+      "terrain_tags": ["coast", "forest"],
+      "climate": "Cfb",
+      "position": {"x": 0.22, "y": 0.36}
+    },
+    "ult_caledor": {
+      "neighbors": ["ult_avelorn", "ult_tiranoc"],
+      "owner": null,
+      "resources": 3,
+      "display_name": "Caledor",
+      "founding_name": "Caledor",
+      "terrain_tags": ["coast", "highland"],
+      "climate": "Csa",
+      "position": {"x": 0.30, "y": 0.36}
+    },
+    "ult_lothern": {
+      "neighbors": ["ult_yvresse", "ult_eataine"],
+      "owner": "Faction3",
+      "resources": 4,
+      "display_name": "Lothern",
+      "founding_name": "Lothern",
+      "terrain_tags": ["coast", "plains"],
+      "climate": "Csa",
+      "position": {"x": 0.14, "y": 0.48}
+    },
+    "ult_eataine": {
+      "neighbors": ["ult_avelorn", "ult_lothern", "ult_tiranoc"],
+      "owner": "Faction3",
+      "resources": 4,
+      "display_name": "Eataine",
+      "founding_name": "Eataine",
+      "terrain_tags": ["coast", "plains"],
+      "climate": "Csa",
+      "position": {"x": 0.22, "y": 0.48}
+    },
+    "ult_tiranoc": {
+      "neighbors": ["ult_caledor", "ult_eataine"],
+      "owner": null,
+      "resources": 3,
+      "display_name": "Tiranoc",
+      "founding_name": "Tiranoc",
+      "terrain_tags": ["coast", "hills"],
+      "climate": "Csb",
+      "position": {"x": 0.30, "y": 0.48}
+    },
+    "lus_hexoatl": {
+      "neighbors": ["lus_isthmus", "lus_vampire_coast"],
+      "owner": "Faction8",
+      "resources": 4,
+      "display_name": "Hexoatl",
+      "founding_name": "Hexoatl",
+      "terrain_tags": ["coast", "forest", "riverland"],
+      "climate": "Aw",
+      "position": {"x": 0.05, "y": 0.68}
+    },
+    "lus_isthmus": {
+      "neighbors": ["lus_hexoatl", "lus_xlanhuapec", "lus_itza"],
+      "owner": "Faction8",
+      "resources": 3,
+      "display_name": "Isthmus of Lustria",
+      "founding_name": "Isthmus of Lustria",
+      "terrain_tags": ["forest", "hills"],
+      "climate": "Am",
+      "position": {"x": 0.14, "y": 0.68}
+    },
+    "lus_xlanhuapec": {
+      "neighbors": ["lus_isthmus", "lus_southern_jungles"],
+      "owner": null,
+      "resources": 3,
+      "display_name": "Xlanhuapec",
+      "founding_name": "Xlanhuapec",
+      "terrain_tags": ["forest", "marsh"],
+      "climate": "Af",
+      "position": {"x": 0.23, "y": 0.68}
+    },
+    "lus_vampire_coast": {
+      "neighbors": ["lus_hexoatl", "lus_itza"],
+      "owner": null,
+      "resources": 3,
+      "display_name": "Vampire Coast",
+      "founding_name": "Vampire Coast",
+      "terrain_tags": ["coast", "forest"],
+      "climate": "Am",
+      "position": {"x": 0.05, "y": 0.84}
+    },
+    "lus_itza": {
+      "neighbors": ["lus_isthmus", "lus_vampire_coast", "lus_southern_jungles"],
+      "owner": null,
+      "resources": 4,
+      "display_name": "Itza",
+      "founding_name": "Itza",
+      "terrain_tags": ["forest", "riverland"],
+      "climate": "Af",
+      "position": {"x": 0.14, "y": 0.84}
+    },
+    "lus_southern_jungles": {
+      "neighbors": ["lus_xlanhuapec", "lus_itza"],
+      "owner": null,
+      "resources": 3,
+      "display_name": "Southern Jungles",
+      "founding_name": "Southern Jungles",
+      "terrain_tags": ["coast", "forest"],
+      "climate": "Aw",
+      "position": {"x": 0.23, "y": 0.84}
+    },
+    "sl_araby": {
+      "neighbors": ["sl_khemri", "sl_nehekhara_coast"],
+      "owner": null,
+      "resources": 3,
+      "display_name": "Araby Coast",
+      "founding_name": "Araby Coast",
+      "terrain_tags": ["coast", "steppe"],
+      "climate": "BWh",
+      "position": {"x": 0.46, "y": 0.68}
+    },
+    "sl_khemri": {
+      "neighbors": ["sl_araby", "sl_black_pyramid", "sl_southlands_jungle"],
+      "owner": "Faction10",
+      "resources": 4,
+      "display_name": "Khemri",
+      "founding_name": "Khemri",
+      "terrain_tags": ["riverland", "steppe"],
+      "climate": "BWh",
+      "position": {"x": 0.56, "y": 0.68}
+    },
+    "sl_black_pyramid": {
+      "neighbors": ["sl_khemri", "sl_cape_of_dread"],
+      "owner": "Faction10",
+      "resources": 4,
+      "display_name": "Black Pyramid",
+      "founding_name": "Black Pyramid",
+      "terrain_tags": ["highland", "steppe"],
+      "climate": "BWh",
+      "position": {"x": 0.66, "y": 0.68}
+    },
+    "sl_nehekhara_coast": {
+      "neighbors": ["sl_araby", "sl_southlands_jungle"],
+      "owner": null,
+      "resources": 3,
+      "display_name": "Nehekhara Coast",
+      "founding_name": "Nehekhara Coast",
+      "terrain_tags": ["coast", "steppe"],
+      "climate": "BWh",
+      "position": {"x": 0.46, "y": 0.84}
+    },
+    "sl_southlands_jungle": {
+      "neighbors": ["sl_khemri", "sl_nehekhara_coast", "sl_cape_of_dread"],
+      "owner": null,
+      "resources": 4,
+      "display_name": "Southlands Jungle",
+      "founding_name": "Southlands Jungle",
+      "terrain_tags": ["coast", "forest", "riverland"],
+      "climate": "Aw",
+      "position": {"x": 0.56, "y": 0.84}
+    },
+    "sl_cape_of_dread": {
+      "neighbors": ["sl_black_pyramid", "sl_southlands_jungle"],
+      "owner": null,
+      "resources": 3,
+      "display_name": "Cape of Dread",
+      "founding_name": "Cape of Dread",
+      "terrain_tags": ["coast", "forest"],
+      "climate": "Aw",
+      "position": {"x": 0.66, "y": 0.84}
+    }
+  },
+  "sea_links": [
+    ["east_dragon_isles", "sl_cape_of_dread"],
+    ["east_ind", "sl_southlands_jungle"],
+    ["east_nippon_sea", "nag_chaos_coast"],
+    ["lus_hexoatl", "nag_black_coast"],
+    ["lus_southern_jungles", "sl_cape_of_dread"],
+    ["lus_vampire_coast", "nag_ancient_city"],
+    ["nag_ashen_coast", "ult_tiranoc"],
+    ["nag_black_coast", "ult_yvresse"],
+    ["nag_chaos_coast", "ow_norsca"],
+    ["ow_bretonnia", "ult_tiranoc"],
+    ["ow_estalia", "sl_araby"],
+    ["ow_marienburg", "ult_lothern"],
+    ["ow_skavenblight", "lus_vampire_coast"],
+    ["ow_tilea", "sl_nehekhara_coast"],
+    ["sl_araby", "ult_lothern"]
+  ],
+  "river_links": [
+    ["east_great_bastion", "east_nan_gau"],
+    ["east_wei_jin", "east_celestial_lake"],
+    ["east_wei_jin", "east_ivory_road"],
+    ["lus_hexoatl", "lus_vampire_coast"],
+    ["lus_isthmus", "lus_itza"],
+    ["ow_kislev", "ow_reikland"],
+    ["ow_marienburg", "ow_reikland"],
+    ["ow_reikland", "ow_talabecland"],
+    ["ow_sylvania", "ow_talabecland"],
+    ["sl_khemri", "sl_southlands_jungle"]
+  ],
+  "faction_language_families": {
+    "Faction1": {
+      "family_name": "Reiklander",
+      "default_culture_name": "Reiklander",
+      "default_display_name": "Reikland Coalition",
+      "faction_traits": ["military_expansion", "plains_pioneers"]
+    },
+    "Faction2": {
+      "family_name": "Khazalid",
+      "default_culture_name": "Khazalid",
+      "default_display_name": "Karaz Ankor Holds",
+      "faction_traits": ["militarist_isolationist"]
+    },
+    "Faction3": {
+      "family_name": "Asur",
+      "default_culture_name": "Asur",
+      "default_display_name": "Ulthuan Sea Courts",
+      "faction_traits": ["developmental_religious"]
+    },
+    "Faction4": {
+      "family_name": "Greenskin",
+      "default_culture_name": "Greenskin",
+      "default_display_name": "Great Waaagh",
+      "faction_traits": ["military_expansion", "militarist_pioneers"]
+    },
+    "Faction5": {
+      "family_name": "Sylvanian",
+      "default_culture_name": "Sylvanian",
+      "default_display_name": "Sylvania Midnight Court",
+      "faction_traits": ["developmental_religious", "forest_pioneers"]
+    },
+    "Faction6": {
+      "family_name": "Cathayan",
+      "default_culture_name": "Cathayan",
+      "default_display_name": "Grand Cathay Bastions",
+      "faction_traits": ["developmental_religious", "plains_pioneers"]
+    },
+    "Faction7": {
+      "family_name": "Skaven",
+      "default_culture_name": "Skaven",
+      "default_display_name": "Under-Empire Clans",
+      "faction_traits": ["chaos_pioneers", "military_expansion"]
+    },
+    "Faction8": {
+      "family_name": "Lustran",
+      "default_culture_name": "Lustran",
+      "default_display_name": "Lustria Temple-Cities",
+      "faction_traits": ["developmental_religious", "forest_pioneers", "subtropical_pioneers"]
+    },
+    "Faction9": {
+      "family_name": "Druchii",
+      "default_culture_name": "Druchii",
+      "default_display_name": "Naggaroth Dreadlords",
+      "faction_traits": ["military_expansion", "militarist_pioneers"]
+    },
+    "Faction10": {
+      "family_name": "Nehekharan",
+      "default_culture_name": "Nehekharan",
+      "default_display_name": "Nehekhara Dynasties",
+      "faction_traits": ["desert_pioneers", "militarist_isolationist"]
+    },
+    "Faction11": {
+      "family_name": "Chaotic",
+      "default_culture_name": "Chaotic",
+      "default_display_name": "Ruinous Host",
+      "faction_traits": ["chaos_pioneers", "military_expansion", "militarist_pioneers"]
+    }
+  },
+  "faction_agendas": {
+    "Faction1": {"agenda_type": "imperial", "params": {"region_target": 8, "prefer_tributaries": true}},
+    "Faction2": {"agenda_type": "defend_region", "params": {"region": "ow_worlds_edge_north"}},
+    "Faction3": {"agenda_type": "trade"},
+    "Faction4": {"agenda_type": "conquer"},
+    "Faction5": {"agenda_type": "defend_region", "params": {"region": "ow_sylvania"}},
+    "Faction6": {"agenda_type": "defend_region", "params": {"region": "east_great_bastion"}},
+    "Faction7": {"agenda_type": "expand_territory"},
+    "Faction8": {"agenda_type": "hold_regions", "params": {"regions": ["lus_hexoatl", "lus_isthmus"]}},
+    "Faction9": {"agenda_type": "conquer"},
+    "Faction10": {"agenda_type": "defend_region", "params": {"region": "sl_khemri"}},
+    "Faction11": {"agenda_type": "conquer"}
+  },
+  "faction_initial_technologies": {
+    "Faction1": {"road_administration": 0.65, "market_accounting": 0.55, "organized_levies": 0.65},
+    "Faction2": {"copper_working": 0.85, "road_administration": 0.55, "organized_levies": 0.75},
+    "Faction3": {"seafaring": 0.9, "market_accounting": 0.75, "organized_levies": 0.55},
+    "Faction4": {"pastoral_breeding": 0.35, "organized_levies": 0.55},
+    "Faction5": {"temple_recordkeeping": 0.75, "organized_levies": 0.65},
+    "Faction6": {"road_administration": 0.75, "market_accounting": 0.6, "organized_levies": 0.7},
+    "Faction7": {"road_administration": 0.45, "market_accounting": 0.35, "organized_levies": 0.65},
+    "Faction8": {"irrigation_methods": 0.65, "temple_recordkeeping": 0.8, "organized_levies": 0.55},
+    "Faction9": {"seafaring": 0.8, "market_accounting": 0.55, "organized_levies": 0.7},
+    "Faction10": {"irrigation_methods": 0.75, "temple_recordkeeping": 0.7, "organized_levies": 0.65},
+    "Faction11": {"copper_working": 0.65, "road_administration": 0.55, "organized_levies": 0.85}
+  },
+  "faction_arrivals": {
+    "Faction11": {
+      "arrival_turn": 60,
+      "arrival_type": "endgame_crisis",
+      "entry_region": "ow_norsca",
+      "origin": "the northern Chaos Wastes",
+      "status": "ruinous_incursion",
+      "initial_technologies": {"copper_working": 0.65, "road_administration": 0.55, "organized_levies": 0.85}
+    }
+  }
+}
