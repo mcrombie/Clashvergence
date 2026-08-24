@@ -8,12 +8,16 @@ from uuid import uuid4
 import pytest
 
 from src.evaluation.artifacts import (
+    canonical_json_bytes,
     canonical_json_sha256,
     sha256_file,
     write_canonical_json,
 )
 from src.evaluation.cli import _narrative_cases
-from src.evaluation.conservation import run_conservation_suite
+from src.evaluation.conservation import (
+    _write_canonical_jsonl,
+    run_conservation_suite,
+)
 from src.evaluation.contract import load_contract
 from src.evaluation.narrative_suite import run_narrative_accounting_suite
 from src.evaluation.performance_suite import (
@@ -423,6 +427,104 @@ def _assert_suite_spec_digest_is_propagated(output: Path) -> None:
         json.loads(path.read_text(encoding="utf-8"))["suite_spec_sha256"] == digest
         for path in [*worker_specs, *worker_results]
     )
+
+
+def test_canonical_jsonl_writer_streams_each_row_in_exact_order(monkeypatch):
+    class GuardedSink:
+        def __init__(self) -> None:
+            self.writes: list[bytes] = []
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, exc_type, exc_value, traceback) -> None:
+            return None
+
+        def write(self, value: bytes) -> int:
+            self.writes.append(value)
+            return len(value)
+
+    sink = GuardedSink()
+    rows = [
+        {"index": 1, "label": "first"},
+        {"index": 2, "label": "second"},
+        {"index": 3, "label": "third"},
+    ]
+
+    def guarded_rows():
+        for index, row in enumerate(rows):
+            assert len(sink.writes) == index
+            yield row
+
+    def open_sink(path, mode):
+        assert path.name == "unused.jsonl.partial"
+        assert mode == "xb"
+        return sink
+
+    monkeypatch.setattr(Path, "exists", lambda path: False)
+    monkeypatch.setattr(Path, "open", open_sink)
+    monkeypatch.setattr(Path, "replace", lambda path, destination: destination)
+
+    _write_canonical_jsonl(Path("unused.jsonl"), guarded_rows())
+
+    assert sink.writes == [canonical_json_bytes(row) for row in rows]
+
+
+def test_canonical_jsonl_writer_preserves_exact_bytes_and_empty_output():
+    root = _workspace()
+    records_path = root / "records.jsonl"
+    empty_path = root / "empty.jsonl"
+    try:
+        _write_canonical_jsonl(
+            records_path,
+            [
+                {"z": "café", "a": None},
+                {"nested": {"b": 2, "a": 1}},
+            ],
+        )
+        _write_canonical_jsonl(empty_path, [])
+
+        assert records_path.read_bytes() == (
+            b'{"a":null,"z":"caf\\u00e9"}\n'
+            b'{"nested":{"a":1,"b":2}}\n'
+        )
+        assert empty_path.read_bytes() == b""
+    finally:
+        shutil.rmtree(root, ignore_errors=True)
+
+
+def test_canonical_jsonl_writer_does_not_publish_partial_output():
+    root = _workspace()
+    destination = root / "records.jsonl"
+    staging = destination.with_name(f"{destination.name}.partial")
+
+    def failing_rows():
+        yield {"index": 1}
+        raise RuntimeError("injected serialization failure")
+
+    try:
+        with pytest.raises(RuntimeError, match="injected serialization failure"):
+            _write_canonical_jsonl(destination, failing_rows())
+
+        assert not destination.exists()
+        assert not staging.exists()
+    finally:
+        shutil.rmtree(root, ignore_errors=True)
+
+
+def test_canonical_jsonl_writer_refuses_to_replace_existing_output():
+    root = _workspace()
+    destination = root / "records.jsonl"
+    try:
+        destination.parent.mkdir(parents=True)
+        destination.write_bytes(b"published-evidence\n")
+
+        with pytest.raises(FileExistsError, match="destination already exists"):
+            _write_canonical_jsonl(destination, [{"replacement": True}])
+
+        assert destination.read_bytes() == b"published-evidence\n"
+    finally:
+        shutil.rmtree(root, ignore_errors=True)
 
 
 def test_conservation_suite_uses_a_distinct_suite_spec_digest():

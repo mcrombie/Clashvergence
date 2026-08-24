@@ -12,7 +12,11 @@ import subprocess
 import sys
 import traceback
 
-from src.evaluation.artifacts import canonical_json_sha256, write_canonical_json
+from src.evaluation.artifacts import (
+    canonical_json_bytes,
+    canonical_json_sha256,
+    write_canonical_json,
+)
 
 
 CONSERVATION_SCHEMA = "clashvergence.conservation_suite/1"
@@ -38,6 +42,30 @@ def _require_suite_spec_sha256(spec: Mapping[str, Any]) -> str:
     ):
         raise ValueError("worker spec requires a lowercase hexadecimal suite_spec_sha256")
     return digest
+
+
+def _write_canonical_jsonl(path: Path | str, rows: Iterable[Mapping[str, Any]]) -> None:
+    """Publish canonical JSONL atomically without duplicating it in memory."""
+
+    destination = Path(path)
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    if destination.exists():
+        raise FileExistsError(f"canonical JSONL destination already exists: {destination}")
+
+    staging = destination.with_name(f"{destination.name}.partial")
+    handle = staging.open("xb")
+    try:
+        with handle:
+            for row in rows:
+                handle.write(canonical_json_bytes(row))
+        if destination.exists():
+            raise FileExistsError(
+                f"canonical JSONL destination already exists: {destination}"
+            )
+        staging.replace(destination)
+    except BaseException:
+        staging.unlink(missing_ok=True)
+        raise
 
 
 def run_conservation_suite(
@@ -288,18 +316,14 @@ def _worker(spec_path: Path, output_dir: Path) -> int:
                 narrative_input,
             )
         postings_path = output_dir / "audit-postings.jsonl"
-        postings_path.write_bytes(
-            b"".join(
-                json.dumps(posting.to_dict(), ensure_ascii=True, allow_nan=False, sort_keys=True, separators=(",", ":")).encode("utf-8") + b"\n"
-                for posting in auditor.postings
-            )
+        _write_canonical_jsonl(
+            postings_path,
+            (posting.to_dict() for posting in auditor.postings),
         )
         violations_path = output_dir / "violations.jsonl"
-        violations_path.write_bytes(
-            b"".join(
-                json.dumps(item.to_dict(), ensure_ascii=True, allow_nan=False, sort_keys=True, separators=(",", ":")).encode("utf-8") + b"\n"
-                for item in auditor.violations
-            )
+        _write_canonical_jsonl(
+            violations_path,
+            (item.to_dict() for item in auditor.violations),
         )
     except Exception as exc:
         result = {
