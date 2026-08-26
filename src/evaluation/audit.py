@@ -348,10 +348,38 @@ class ConservationAuditor:
 
         if self._token is not None:
             _ACTIVE_AUDITOR.reset(self._token)
+        del self.postings[self._turn_posting_start :]
+        del self.ownership_transitions[self._turn_transition_start :]
+        del self.trade_transactions[self._turn_trade_start :]
         self._token = None
         self._opening = None
         self._active_turn = None
         self._phase = "turn"
+
+    def completed_journal(self) -> tuple[AuditPosting, ...]:
+        """Return the completed postings currently waiting for publication."""
+
+        if self._opening is not None or self._active_turn is not None:
+            raise AuditStateError("Cannot inspect the journal during an active audit turn")
+        return tuple(self.postings)
+
+    def discard_completed_journal(self) -> None:
+        """Release journal state after a durable consumer has taken it.
+
+        Invariant evaluation uses only the current turn's postings, transitions,
+        and trades.  A long-run worker can therefore serialize completed postings
+        incrementally and keep memory bounded without changing what is audited or
+        the byte order of the published posting stream.
+        """
+
+        if self._opening is not None or self._active_turn is not None:
+            raise AuditStateError("Cannot drain an active audit turn")
+        self.postings.clear()
+        self.ownership_transitions.clear()
+        self.trade_transactions.clear()
+        self._turn_posting_start = 0
+        self._turn_transition_start = 0
+        self._turn_trade_start = 0
 
     @contextmanager
     def phase(self, name: str) -> Iterator[None]:

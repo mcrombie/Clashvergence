@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+from contextlib import contextmanager
 from pathlib import Path
 from typing import Any, Callable, Mapping, Sequence
 import argparse
 import json
+import os
 import sys
 
 from src.evaluation.artifacts import (
@@ -22,11 +24,11 @@ from src.evaluation.run import EvaluationRun, RunIdentityError
 REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
 
 
-def _register_generated_tree(run: EvaluationRun, directory: Path) -> None:
-    if not directory.exists():
-        return
-    for path in sorted(candidate for candidate in directory.rglob("*") if candidate.is_file()):
-        run.artifacts.register_existing(path)
+def _positive_int(value: str) -> int:
+    parsed = int(value)
+    if parsed <= 0:
+        raise argparse.ArgumentTypeError("value must be a positive integer")
+    return parsed
 
 
 def _create_run(
@@ -50,6 +52,48 @@ def _create_run(
     )
 
 
+@contextmanager
+def _evaluation_run_lock(run: EvaluationRun):
+    """Prevent concurrent processes from executing or resuming the same run."""
+
+    path = run.directory.parent / f".{run.run_id}.execution.lock"
+    handle = path.open("a+b")
+    try:
+        handle.seek(0, os.SEEK_END)
+        if handle.tell() == 0:
+            handle.write(b"0")
+            handle.flush()
+            os.fsync(handle.fileno())
+        handle.seek(0)
+        try:
+            if os.name == "nt":
+                import msvcrt
+
+                msvcrt.locking(handle.fileno(), msvcrt.LK_NBLCK, 1)
+            else:
+                import fcntl
+
+                fcntl.flock(handle.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except OSError as exc:
+            raise RunIdentityError(
+                f"evaluation run is already active: {run.directory}"
+            ) from exc
+        try:
+            yield
+        finally:
+            handle.seek(0)
+            if os.name == "nt":
+                import msvcrt
+
+                msvcrt.locking(handle.fileno(), msvcrt.LK_UNLCK, 1)
+            else:
+                import fcntl
+
+                fcntl.flock(handle.fileno(), fcntl.LOCK_UN)
+    finally:
+        handle.close()
+
+
 def _finish_suite_run(
     run: EvaluationRun,
     *,
@@ -60,7 +104,6 @@ def _finish_suite_run(
     denominators: Mapping[str, Any],
     ceilings: Mapping[str, Any],
 ) -> int:
-    _register_generated_tree(run, raw_dir)
     run.seal(
         status=status,
         observations=[dict(summary)],
@@ -82,8 +125,13 @@ def _run_guarded(
 ) -> int:
     try:
         return action()
+    except KeyboardInterrupt:
+        print(
+            f"evaluation interrupted; retained unsealed at {run.directory}",
+            file=sys.stderr,
+        )
+        return 130
     except BaseException as exc:
-        _register_generated_tree(run, raw_dir)
         run.publish_exception(
             exc,
             denominators=failure_denominators,
@@ -187,8 +235,24 @@ def command_determinism(args: argparse.Namespace) -> int:
 def command_conservation(args: argparse.Namespace) -> int:
     contract = load_contract(args.contract)
     settings = dict(contract.payload["invariants"])
-    run_config = {"invariants": settings, "seed_list": list(contract.seed_list)}
-    run = _create_run(args, measurement="conservation", config=run_config)
+    run_config = {
+        "invariants": settings,
+        "seed_list": list(contract.seed_list),
+        "execution": {"max_parallel_workers": int(args.max_workers)},
+    }
+    if args.resume:
+        if not args.run_id:
+            raise RunIdentityError("conservation --resume requires --run-id")
+        run = EvaluationRun.reopen(
+            repository_root=REPOSITORY_ROOT,
+            measurement="conservation",
+            config=run_config,
+            contract_path=args.contract,
+            output_root=args.output_root,
+            run_id=args.run_id,
+        )
+    else:
+        run = _create_run(args, measurement="conservation", config=run_config)
     raw_dir = run.directory / "raw"
 
     def action() -> int:
@@ -202,6 +266,9 @@ def command_conservation(args: argparse.Namespace) -> int:
             repository_root=REPOSITORY_ROOT,
             python_executable=sys.executable,
             python_hash_seed=settings["python_hash_seed"],
+            resume=bool(args.resume),
+            max_parallel_workers=int(args.max_workers),
+            before_worker_launch=run.pre_measurement_execution,
         )
         status = (
             "pass"
@@ -224,17 +291,24 @@ def command_conservation(args: argparse.Namespace) -> int:
             ceilings={"residual_tolerance": 0},
         )
 
-    return _run_guarded(
-        run,
-        raw_dir,
-        action,
-        failure_denominators={
-            "scheduled_audited_turns": settings["declared_executed_turn_denominator"],
-            "completed_audited_turns": None,
-            "violation_occurrences": None,
-        },
-        failure_ceilings={"residual_tolerance": 0},
-    )
+    with _evaluation_run_lock(run):
+        if run.has_unmanifested_result:
+            run.finalize_unmanifested_result()
+            print(str(run.directory))
+            return 0 if run.sealed_status in {"pass", "complete", "blocked"} else 1
+        return _run_guarded(
+            run,
+            raw_dir,
+            action,
+            failure_denominators={
+                "scheduled_audited_turns": settings[
+                    "declared_executed_turn_denominator"
+                ],
+                "completed_audited_turns": None,
+                "violation_occurrences": None,
+            },
+            failure_ceilings={"residual_tolerance": 0},
+        )
 
 
 def command_performance(args: argparse.Namespace) -> int:
@@ -578,12 +652,25 @@ def build_parser() -> argparse.ArgumentParser:
     validate.set_defaults(handler=command_validate)
     for name, handler in (
         ("determinism", command_determinism),
-        ("conservation", command_conservation),
         ("performance", command_performance),
     ):
         child = subparsers.add_parser(name)
         _add_run_arguments(child)
         child.set_defaults(handler=handler)
+    conservation = subparsers.add_parser("conservation")
+    _add_run_arguments(conservation)
+    conservation.add_argument(
+        "--resume",
+        action="store_true",
+        help="continue an existing unsealed run without retrying attempted workers",
+    )
+    conservation.add_argument(
+        "--max-workers",
+        type=_positive_int,
+        default=1,
+        help="fixed number of independent conservation workers (recorded in config)",
+    )
+    conservation.set_defaults(handler=command_conservation)
     narrative = subparsers.add_parser("narrative")
     _add_run_arguments(narrative)
     narrative.add_argument("--conservation-run", type=Path, required=True)

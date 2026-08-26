@@ -14,6 +14,7 @@ import re
 import subprocess
 import sys
 import time
+from uuid import uuid4
 
 
 RUN_MANIFEST_SCHEMA = "clashvergence.run_manifest/1"
@@ -225,8 +226,8 @@ def utc_run_id(label: str = "evaluation") -> str:
     return f"{stamp}-{safe_label}"
 
 
-def create_append_only_run_directory(output_root: Path | str, run_id: str) -> Path:
-    """Create a new run directory, failing if the name has ever been used."""
+def validate_run_id(run_id: str) -> None:
+    """Require the portable, single-component identifier used by run directories."""
 
     if not isinstance(run_id, str) or not run_id:
         raise ValueError("run_id must be a non-empty safe path component")
@@ -239,6 +240,12 @@ def create_append_only_run_directory(output_root: Path | str, run_id: str) -> Pa
         )
     if run_id.upper() in _WINDOWS_RESERVED_COMPONENTS:
         raise ValueError("run_id must not be a reserved filesystem component")
+
+
+def create_append_only_run_directory(output_root: Path | str, run_id: str) -> Path:
+    """Create a new run directory, failing if the name has ever been used."""
+
+    validate_run_id(run_id)
 
     resolved_root = Path(output_root).resolve()
     destination = (resolved_root / run_id).resolve()
@@ -281,7 +288,18 @@ class RunArtifacts:
     def write_bytes(self, relative_path: str, value: bytes) -> Path:
         path = self.root / relative_path
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_bytes(value)
+        if path.exists():
+            raise FileExistsError(f"append-only artifact already exists: {path}")
+        staging = path.with_name(f".{path.name}.{uuid4().hex}.partial")
+        with staging.open("xb") as handle:
+            handle.write(value)
+            handle.flush()
+            os.fsync(handle.fileno())
+        os.link(staging, path)
+        try:
+            staging.unlink()
+        except OSError:
+            pass
         self.records[relative_path] = ArtifactRecord(
             relative_path=relative_path,
             bytes=len(value),

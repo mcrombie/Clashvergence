@@ -375,6 +375,55 @@ class ConservationAuditorTests(unittest.TestCase):
             auditor.finish_turn(world, 22)
         auditor.abort_turn()
 
+    def test_completed_journal_can_be_streamed_and_released_between_turns(self):
+        world = _audit_world()
+        auditor = ConservationAuditor(seed="streaming", config="unit")
+        auditor.start_turn(world, turn=30)
+        auditor.add_posting(
+            invariant_id="local-food-ledger",
+            account="region:A:food",
+            delta=0,
+            cause="quantization",
+            faction="FactionA",
+            region="A",
+            commodity="food",
+            phase="test",
+        )
+        auditor.finish_turn(world, 30)
+
+        first = auditor.completed_journal()
+        self.assertEqual(len(first), 1)
+        self.assertEqual(first[0].turn, 30)
+        auditor.discard_completed_journal()
+        self.assertEqual(auditor.completed_journal(), ())
+        self.assertEqual(auditor.ownership_transitions, [])
+        self.assertEqual(auditor.trade_transactions, [])
+
+        auditor.start_turn(world, turn=31)
+        auditor.finish_turn(world, 31)
+        self.assertEqual(auditor.completed_audited_world_turns, 2)
+
+    def test_abort_turn_discards_only_the_incomplete_turn_journal(self):
+        world = _audit_world()
+        auditor = ConservationAuditor(seed="abort-stream", config="unit")
+        auditor.start_turn(world, turn=32)
+        auditor.finish_turn(world, 32)
+        completed_count = len(auditor.postings)
+        auditor.start_turn(world, turn=33)
+        auditor.add_posting(
+            invariant_id="population-ledger",
+            account="region:A",
+            delta=1,
+            cause="external-arrival",
+            faction="FactionA",
+            region="A",
+            phase="test",
+        )
+        auditor.abort_turn()
+
+        self.assertEqual(len(auditor.postings), completed_count)
+        self.assertEqual(auditor.completed_audited_world_turns, 1)
+
     def test_structural_mutations_and_bad_composition_are_published(self):
         world = _audit_world()
         world.regions["A"].resource_fixed_endowments = {"iron": 0.5}

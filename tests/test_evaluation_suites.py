@@ -15,6 +15,8 @@ from src.evaluation.artifacts import (
 )
 from src.evaluation.cli import _narrative_cases
 from src.evaluation.conservation import (
+    CONSERVATION_SCHEMA,
+    REQUIRED_INVARIANT_IDS,
     _write_canonical_jsonl,
     run_conservation_suite,
 )
@@ -444,6 +446,12 @@ def test_canonical_jsonl_writer_streams_each_row_in_exact_order(monkeypatch):
             self.writes.append(value)
             return len(value)
 
+        def flush(self) -> None:
+            return None
+
+        def fileno(self) -> int:
+            return 1
+
     sink = GuardedSink()
     rows = [
         {"index": 1, "label": "first"},
@@ -463,7 +471,12 @@ def test_canonical_jsonl_writer_streams_each_row_in_exact_order(monkeypatch):
 
     monkeypatch.setattr(Path, "exists", lambda path: False)
     monkeypatch.setattr(Path, "open", open_sink)
-    monkeypatch.setattr(Path, "replace", lambda path, destination: destination)
+    monkeypatch.setattr(Path, "unlink", lambda path: None)
+    monkeypatch.setattr("src.evaluation.conservation.os.fsync", lambda _fd: None)
+    monkeypatch.setattr(
+        "src.evaluation.conservation.os.link",
+        lambda _source, _destination: None,
+    )
 
     _write_canonical_jsonl(Path("unused.jsonl"), guarded_rows())
 
@@ -493,7 +506,7 @@ def test_canonical_jsonl_writer_preserves_exact_bytes_and_empty_output():
         shutil.rmtree(root, ignore_errors=True)
 
 
-def test_canonical_jsonl_writer_does_not_publish_partial_output():
+def test_canonical_jsonl_writer_retains_partial_evidence_without_publishing_it():
     root = _workspace()
     destination = root / "records.jsonl"
     staging = destination.with_name(f"{destination.name}.partial")
@@ -507,7 +520,7 @@ def test_canonical_jsonl_writer_does_not_publish_partial_output():
             _write_canonical_jsonl(destination, failing_rows())
 
         assert not destination.exists()
-        assert not staging.exists()
+        assert staging.read_bytes() == canonical_json_bytes({"index": 1})
     finally:
         shutil.rmtree(root, ignore_errors=True)
 
@@ -523,6 +536,26 @@ def test_canonical_jsonl_writer_refuses_to_replace_existing_output():
             _write_canonical_jsonl(destination, [{"replacement": True}])
 
         assert destination.read_bytes() == b"published-evidence\n"
+    finally:
+        shutil.rmtree(root, ignore_errors=True)
+
+
+def test_canonical_jsonl_publish_race_cannot_overwrite_winner(monkeypatch):
+    root = _workspace()
+    destination = root / "records.jsonl"
+    staging = destination.with_name(f"{destination.name}.partial")
+
+    def competing_link(_source, target):
+        Path(target).write_bytes(b"concurrent-winner\n")
+        raise FileExistsError("injected publication race")
+
+    try:
+        monkeypatch.setattr("src.evaluation.conservation.os.link", competing_link)
+        with pytest.raises(FileExistsError, match="publication race"):
+            _write_canonical_jsonl(destination, [{"loser": True}])
+
+        assert destination.read_bytes() == b"concurrent-winner\n"
+        assert staging.read_bytes() == canonical_json_bytes({"loser": True})
     finally:
         shutil.rmtree(root, ignore_errors=True)
 
@@ -550,6 +583,286 @@ def test_conservation_suite_uses_a_distinct_suite_spec_digest():
 
         assert summary["status"] == "pass"
         _assert_suite_spec_digest_is_propagated(output)
+    finally:
+        shutil.rmtree(root, ignore_errors=True)
+
+
+def _resume_case() -> dict:
+    return {
+        "id": "resume-smoke",
+        "map_name": "thirteen_region_ring",
+        "map_file": None,
+        "num_factions": 4,
+        "turns": 1,
+        "randomize_order": True,
+        "map_generation_config": None,
+    }
+
+
+def _seed_resume_suite(output: Path, seeds: list[str]) -> tuple[dict, str]:
+    case = _resume_case()
+    suite = {
+        "schema": CONSERVATION_SCHEMA,
+        "cases": [case],
+        "seed_list": seeds,
+        "python_hash_seed": "0",
+        "max_parallel_workers": 1,
+    }
+    digest = canonical_json_sha256(suite)
+    suite["suite_spec_sha256"] = digest
+    output.mkdir(parents=True)
+    write_canonical_json(output / "suite-spec.json", suite)
+    return case, digest
+
+
+def _seed_worker_spec(
+    output: Path,
+    *,
+    index: int,
+    case: dict,
+    seed: str,
+    digest: str,
+) -> Path:
+    case_dir = output / f"case-01-seed-{index:03d}"
+    case_dir.mkdir()
+    write_canonical_json(
+        case_dir / "worker-spec.json",
+        {
+            "schema": CONSERVATION_SCHEMA,
+            "suite_spec_sha256": digest,
+            "repository_root": str(REPOSITORY_ROOT.resolve()),
+            "case": case,
+            "seed": seed,
+        },
+    )
+    return case_dir
+
+
+def _write_worker_result(
+    case_dir: Path,
+    *,
+    case: dict,
+    seed: str,
+    digest: str,
+    status: str = "pass",
+) -> None:
+    count = 0 if status == "pass" else 1
+    case_dir.joinpath("audit-postings.jsonl").write_bytes(b"")
+    case_dir.joinpath("violations.jsonl").write_bytes(b"" if not count else b"{}\n")
+    write_canonical_json(
+        case_dir / "worker-result.json",
+        {
+            "schema": CONSERVATION_SCHEMA,
+            "suite_spec_sha256": digest,
+            "case_id": case["id"],
+            "seed": seed,
+            "scheduled_turns": case["turns"],
+            "completed_audited_turns": case["turns"],
+            "completed_audited_world_turns": case["turns"],
+            "status": status,
+            "failure": None,
+            "violation_count": count,
+            "violations": (
+                []
+                if not count
+                else [
+                    {
+                        "seed": seed,
+                        "config_id": case["id"],
+                        "turn": 0,
+                        "phase": "test",
+                        "invariant_id": sorted(REQUIRED_INVARIANT_IDS)[0],
+                        "faction": "FactionA",
+                        "region_id": None,
+                        "resource_type": None,
+                        "opening": 0,
+                        "postings": [],
+                        "closing": 1,
+                        "residual": 1,
+                    }
+                ]
+            ),
+            "by_invariant": {
+                invariant_id: {
+                    "violation_count": count if index == 0 else 0,
+                    "completed_audited_turns": case["turns"],
+                }
+                for index, invariant_id in enumerate(sorted(REQUIRED_INVARIANT_IDS))
+            },
+        },
+    )
+    violations = json.loads((case_dir / "worker-result.json").read_text(encoding="utf-8"))[
+        "violations"
+    ]
+    case_dir.joinpath("violations.jsonl").write_bytes(
+        b"".join(canonical_json_bytes(row) for row in violations)
+    )
+    decoded = json.loads((case_dir / "worker-result.json").read_text(encoding="utf-8"))
+    decoded["audit_artifacts"] = {
+        name: {
+            "bytes": (case_dir / name).stat().st_size,
+            "sha256": sha256_file(case_dir / name),
+        }
+        for name in ("audit-postings.jsonl", "violations.jsonl")
+    }
+    write_canonical_json(case_dir / "worker-result.json", decoded)
+
+
+def test_conservation_resume_never_retries_attempted_or_terminal_workers(monkeypatch):
+    root = _workspace()
+    output = root / "conservation"
+    seeds = ["failed", "interrupted", "not-started"]
+    calls: list[list[str]] = []
+    try:
+        case, digest = _seed_resume_suite(output, seeds)
+        failed_dir = _seed_worker_spec(
+            output, index=1, case=case, seed=seeds[0], digest=digest
+        )
+        write_canonical_json(failed_dir / "worker-attempt.json", {"attempt": 1})
+        _write_worker_result(
+            failed_dir, case=case, seed=seeds[0], digest=digest, status="fail"
+        )
+        interrupted_dir = _seed_worker_spec(
+            output, index=2, case=case, seed=seeds[1], digest=digest
+        )
+        write_canonical_json(interrupted_dir / "worker-attempt.json", {"attempt": 1})
+        interrupted_dir.joinpath("audit-postings.jsonl.partial").write_bytes(
+            b"retained-partial-evidence\n"
+        )
+        frozen_bytes = {
+            path: path.read_bytes()
+            for path in [
+                failed_dir / "worker-result.json",
+                interrupted_dir / "worker-attempt.json",
+                interrupted_dir / "audit-postings.jsonl.partial",
+            ]
+        }
+
+        def fake_run(command, **_kwargs):
+            calls.append(list(command))
+            case_dir = Path(command[-1])
+            spec = json.loads((case_dir / "worker-spec.json").read_text(encoding="utf-8"))
+            _write_worker_result(
+                case_dir,
+                case=spec["case"],
+                seed=spec["seed"],
+                digest=spec["suite_spec_sha256"],
+            )
+            return SimpleNamespace(returncode=0, stdout="", stderr="")
+
+        monkeypatch.setattr("src.evaluation.conservation.subprocess.run", fake_run)
+        summary = run_conservation_suite(
+            cases=[case],
+            seed_list=seeds,
+            output_dir=output,
+            repository_root=REPOSITORY_ROOT,
+            resume=True,
+            before_worker_launch=lambda: None,
+        )
+
+        assert len(calls) == 1
+        assert Path(calls[0][-1]).name == "case-01-seed-003"
+        assert summary["status"] == "invalid"
+        assert [row["seed"] for row in summary["observations"]] == seeds
+        assert summary["observations"][0]["status"] == "fail"
+        assert summary["observations"][1]["status"] == "invalid"
+        assert summary["observations"][2]["status"] == "pass"
+        assert all(path.read_bytes() == value for path, value in frozen_bytes.items())
+        assert (output / "resume-event-001.json").is_file()
+    finally:
+        shutil.rmtree(root, ignore_errors=True)
+
+
+def test_conservation_resume_reuses_summary_without_launch_or_rewrite(monkeypatch):
+    root = _workspace()
+    output = root / "conservation"
+    case = _resume_case()
+    try:
+        first = run_conservation_suite(
+            cases=[case],
+            seed_list=["summary-reuse"],
+            output_dir=output,
+            repository_root=REPOSITORY_ROOT,
+        )
+        summary_bytes = (output / "summary.json").read_bytes()
+
+        def forbidden_launch(*_args, **_kwargs):
+            raise AssertionError("a sealed raw summary must not launch a worker")
+
+        monkeypatch.setattr("src.evaluation.conservation.subprocess.run", forbidden_launch)
+        second = run_conservation_suite(
+            cases=[case],
+            seed_list=["summary-reuse"],
+            output_dir=output,
+            repository_root=REPOSITORY_ROOT,
+            resume=True,
+            before_worker_launch=lambda: None,
+        )
+
+        assert second == first
+        assert (output / "summary.json").read_bytes() == summary_bytes
+        assert (output / "resume-event-001.json").is_file()
+    finally:
+        shutil.rmtree(root, ignore_errors=True)
+
+
+def test_conservation_resume_rejects_stale_summary_after_artifact_corruption(monkeypatch):
+    root = _workspace()
+    output = root / "conservation"
+    case = _resume_case()
+    try:
+        run_conservation_suite(
+            cases=[case],
+            seed_list=["lost-artifact"],
+            output_dir=output,
+            repository_root=REPOSITORY_ROOT,
+        )
+        (output / "case-01-seed-001" / "audit-postings.jsonl").write_bytes(
+            b"corrupted-after-summary\n"
+        )
+        monkeypatch.setattr(
+            "src.evaluation.conservation.subprocess.run",
+            lambda *_args, **_kwargs: pytest.fail("terminal worker must not relaunch"),
+        )
+
+        with pytest.raises(ValueError, match="does not match worker artifacts"):
+            run_conservation_suite(
+                cases=[case],
+                seed_list=["lost-artifact"],
+                output_dir=output,
+                repository_root=REPOSITORY_ROOT,
+                resume=True,
+                before_worker_launch=lambda: None,
+            )
+
+        assert not list(output.glob("resume-event-*.json"))
+    finally:
+        shutil.rmtree(root, ignore_errors=True)
+
+
+def test_conservation_resume_rejects_suite_mismatch_before_mutation(monkeypatch):
+    root = _workspace()
+    output = root / "conservation"
+    try:
+        case, _ = _seed_resume_suite(output, ["original"])
+        frozen = {path: path.read_bytes() for path in output.rglob("*") if path.is_file()}
+        monkeypatch.setattr(
+            "src.evaluation.conservation.subprocess.run",
+            lambda *_args, **_kwargs: pytest.fail("mismatch must not launch"),
+        )
+
+        with pytest.raises(ValueError, match="suite-spec does not match"):
+            run_conservation_suite(
+                cases=[case],
+                seed_list=["different"],
+                output_dir=output,
+                repository_root=REPOSITORY_ROOT,
+                resume=True,
+                before_worker_launch=lambda: None,
+            )
+
+        assert {path: path.read_bytes() for path in frozen} == frozen
+        assert not list(output.glob("resume-event-*.json"))
     finally:
         shutil.rmtree(root, ignore_errors=True)
 

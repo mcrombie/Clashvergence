@@ -297,3 +297,184 @@ def test_evaluation_run_writes_reconstructable_identity_and_seals_once():
             run.seal(status="complete", observations=[])
     finally:
         shutil.rmtree(output_root, ignore_errors=True)
+
+
+def test_evaluation_run_reopens_without_mutating_existing_artifacts():
+    output_root = REPOSITORY_ROOT / "reports" / f"evaluation-reopen-test-{uuid.uuid4().hex}"
+    try:
+        run = EvaluationRun.create(
+            repository_root=REPOSITORY_ROOT,
+            measurement="conservation",
+            config={"suite": "resume", "workers": 2},
+            output_root=output_root,
+            run_id="resume-one",
+            allow_dirty_diagnostic=True,
+        )
+        partial = run.directory / "raw" / "case-01-seed-001" / "audit.jsonl.partial"
+        partial.parent.mkdir(parents=True)
+        partial.write_bytes(b"retained interruption evidence\n")
+        before = {
+            path.relative_to(run.directory): path.read_bytes()
+            for path in run.directory.rglob("*")
+            if path.is_file()
+        }
+
+        reopened = EvaluationRun.reopen(
+            repository_root=REPOSITORY_ROOT,
+            measurement="conservation",
+            config={"suite": "resume", "workers": 2},
+            output_root=output_root,
+            run_id="resume-one",
+        )
+
+        assert reopened.config_sha256 == run.config_sha256
+        assert reopened.record_kind == run.record_kind
+        assert {
+            path.relative_to(run.directory): path.read_bytes()
+            for path in run.directory.rglob("*")
+            if path.is_file()
+        } == before
+        reopened.seal(
+            status="invalid",
+            observations=[],
+            failures=[{"type": "interrupted-worker"}],
+            denominators={"completed_audited_turns": 0},
+            ceilings={"residual_tolerance": 0},
+        )
+        manifest = json.loads(
+            (run.directory / "artifact-manifest.json").read_text(encoding="utf-8")
+        )
+        manifested = {row["path"] for row in manifest["artifacts"]}
+        actual = {
+            path.relative_to(run.directory).as_posix()
+            for path in run.directory.rglob("*")
+            if path.is_file() and path.name != "artifact-manifest.json"
+        }
+        assert manifested == actual
+        assert partial.relative_to(run.directory).as_posix() in manifested
+    finally:
+        shutil.rmtree(output_root, ignore_errors=True)
+
+
+@pytest.mark.parametrize(
+    ("terminal_name", "message"),
+    [
+        ("result.json", "unable to read existing run identity artifact"),
+        ("artifact-manifest.json", "sealed evaluation run"),
+    ],
+)
+def test_evaluation_run_refuses_malformed_or_manifested_terminal_artifact(
+    terminal_name, message
+):
+    output_root = REPOSITORY_ROOT / "reports" / f"evaluation-reopen-test-{uuid.uuid4().hex}"
+    try:
+        run = EvaluationRun.create(
+            repository_root=REPOSITORY_ROOT,
+            measurement="conservation",
+            config={"suite": "resume"},
+            output_root=output_root,
+            run_id="terminal-artifact",
+            allow_dirty_diagnostic=True,
+        )
+        terminal = run.directory / terminal_name
+        terminal.write_bytes(b"")
+        before = {path: path.read_bytes() for path in run.directory.rglob("*") if path.is_file()}
+
+        with pytest.raises(RunIdentityError, match=message):
+            EvaluationRun.reopen(
+                repository_root=REPOSITORY_ROOT,
+                measurement="conservation",
+                config={"suite": "resume"},
+                output_root=output_root,
+                run_id="terminal-artifact",
+            )
+
+        assert {path: path.read_bytes() for path in before} == before
+    finally:
+        shutil.rmtree(output_root, ignore_errors=True)
+
+
+def test_evaluation_run_recovers_result_without_rewriting_it():
+    output_root = REPOSITORY_ROOT / "reports" / f"evaluation-reopen-test-{uuid.uuid4().hex}"
+    try:
+        run = EvaluationRun.create(
+            repository_root=REPOSITORY_ROOT,
+            measurement="conservation",
+            config={"suite": "resume"},
+            output_root=output_root,
+            run_id="result-only",
+            allow_dirty_diagnostic=True,
+        )
+        result = run.result_envelope(
+            status="pass",
+            observations=[{"status": "pass"}],
+            denominators={"completed_audited_turns": 1},
+            ceilings={"residual_tolerance": 0},
+        )
+        result_path = run.directory / "result.json"
+        result_path.write_bytes(canonical_json_bytes(result))
+        result_bytes = result_path.read_bytes()
+
+        reopened = EvaluationRun.reopen(
+            repository_root=REPOSITORY_ROOT,
+            measurement="conservation",
+            config={"suite": "resume"},
+            output_root=output_root,
+            run_id="result-only",
+        )
+        assert reopened.has_unmanifested_result is True
+        reopened.finalize_unmanifested_result()
+
+        assert result_path.read_bytes() == result_bytes
+        manifest = json.loads(
+            (run.directory / "artifact-manifest.json").read_text(encoding="utf-8")
+        )
+        assert manifest["status"] == "pass"
+        assert "result.json" in {row["path"] for row in manifest["artifacts"]}
+    finally:
+        shutil.rmtree(output_root, ignore_errors=True)
+
+
+def test_persisted_provenance_failure_survives_reopen(monkeypatch):
+    output_root = REPOSITORY_ROOT / "reports" / f"evaluation-reopen-test-{uuid.uuid4().hex}"
+    failure = {
+        "type": "run-identity-drift",
+        "stage": "pre-measurement-execution",
+        "code": "injected-drift",
+        "message": "test drift",
+        "expected": "original",
+        "observed": "changed",
+    }
+    try:
+        run = EvaluationRun.create(
+            repository_root=REPOSITORY_ROOT,
+            measurement="conservation",
+            config={"suite": "resume"},
+            output_root=output_root,
+            run_id="drift-event",
+            allow_dirty_diagnostic=True,
+        )
+        monkeypatch.setattr(
+            run,
+            "_provenance_drift_failures",
+            lambda *, stage: [{**failure, "stage": stage}],
+        )
+        with pytest.raises(RunIdentityError):
+            run.pre_measurement_execution()
+        event_path = run.directory / "provenance-event-001.json"
+        assert event_path.is_file()
+        event_path.rename(run.directory / ".provenance-event-001.json.crash.partial")
+
+        reopened = EvaluationRun.reopen(
+            repository_root=REPOSITORY_ROOT,
+            measurement="conservation",
+            config={"suite": "resume"},
+            output_root=output_root,
+            run_id="drift-event",
+        )
+        reopened.seal(status="pass", observations=[])
+        result = json.loads((run.directory / "result.json").read_text(encoding="utf-8"))
+        assert result["status"] == "invalid"
+        assert any(item.get("code") == "injected-drift" for item in result["failures"])
+    finally:
+        shutil.rmtree(output_root, ignore_errors=True)

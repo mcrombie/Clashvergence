@@ -4,12 +4,15 @@ from __future__ import annotations
 
 from copy import deepcopy
 from dataclasses import dataclass, field
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Iterable, Mapping
+import json
 import traceback
 
 from src.evaluation.artifacts import (
     RunArtifacts,
+    canonical_json_bytes,
     canonical_json_sha256,
     commit_is_ancestor,
     collect_committed_file_identity,
@@ -17,11 +20,13 @@ from src.evaluation.artifacts import (
     collect_repository_identity,
     create_append_only_run_directory,
     utc_run_id,
+    validate_run_id,
 )
 from src.evaluation.contract import LoadedContract, load_contract, materialize_contract
 
 
 RESULT_SCHEMA = "clashvergence.evaluation_result/1"
+PROVENANCE_EVENT_SCHEMA = "clashvergence.provenance_event/1"
 MEASUREMENTS = frozenset(
     {"determinism", "conservation", "performance", "narrative-accounting"}
 )
@@ -65,6 +70,7 @@ class EvaluationRun:
     _detected_provenance_failures: list[dict[str, Any]] = field(
         default_factory=list, repr=False
     )
+    _preexisting_result: dict[str, Any] | None = field(default=None, repr=False)
 
     @classmethod
     def create(
@@ -183,6 +189,228 @@ class EvaluationRun:
             },
         )
         run._write_identity_artifacts()
+        return run
+
+    @classmethod
+    def reopen(
+        cls,
+        *,
+        repository_root: Path | str,
+        measurement: str,
+        config: Mapping[str, Any],
+        run_id: str,
+        contract_path: Path | str | None = None,
+        output_root: Path | str | None = None,
+        committed_inputs: Mapping[str, Path | str] | None = None,
+        require_run_of_record: bool = False,
+    ) -> "EvaluationRun":
+        """Reopen an unsealed run without rewriting any published artifact."""
+
+        root = Path(repository_root).resolve()
+        if measurement not in MEASUREMENTS:
+            raise ValueError(f"unsupported measurement: {measurement!r}")
+        validate_run_id(run_id)
+
+        contract = load_contract(contract_path) if contract_path is not None else load_contract()
+        if output_root is None:
+            root_setting = root / contract.payload["publication"]["output_root"]
+        else:
+            root_setting = Path(output_root)
+            if not root_setting.is_absolute():
+                root_setting = root / root_setting
+        resolved_output_root = root_setting.resolve()
+        directory = (resolved_output_root / run_id).resolve()
+        if directory.parent != resolved_output_root:
+            raise ValueError("run_id must resolve to a direct child of output_root")
+        if not directory.is_dir():
+            raise FileNotFoundError(f"evaluation run directory does not exist: {directory}")
+        if (directory / "artifact-manifest.json").exists():
+            raise RunIdentityError("a sealed evaluation run cannot be reopened")
+
+        def read_object(name: str) -> dict[str, Any]:
+            path = directory / name
+            try:
+                value = json.loads(path.read_text(encoding="utf-8"))
+            except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
+                raise RunIdentityError(
+                    f"unable to read existing run identity artifact: {path}"
+                ) from exc
+            if not isinstance(value, dict):
+                raise RunIdentityError(f"existing run artifact is not an object: {path}")
+            return value
+
+        materialized = read_object("materialized-contract.json")
+        config_payload = dict(config)
+        existing_config = read_object("config.json")
+        existing_environment = read_object("environment.json")
+        run_identity = materialized.get("run")
+        repository_identity = materialized.get("repository")
+        if materialized.get("schema") != "clashvergence.materialized_contract/1":
+            raise RunIdentityError("existing run has an unsupported materialized contract")
+        if (
+            materialized.get("contract_sha256") != contract.sha256
+            or materialized.get("contract") != contract.payload
+        ):
+            raise RunIdentityError("existing run does not match the active frozen contract")
+        if not isinstance(run_identity, Mapping) or not isinstance(
+            repository_identity, Mapping
+        ):
+            raise RunIdentityError("existing run identity is incomplete")
+
+        config_sha256 = canonical_json_sha256(config_payload)
+        if existing_config != config_payload or run_identity.get(
+            "config_sha256"
+        ) != config_sha256:
+            raise RunIdentityError("existing run configuration does not match")
+        if materialized.get("environment") != existing_environment:
+            raise RunIdentityError("existing run environment artifacts disagree")
+        if collect_environment() != existing_environment:
+            raise RunIdentityError("runtime environment changed since run creation")
+        if (
+            run_identity.get("run_id") != run_id
+            or run_identity.get("measurement") != measurement
+        ):
+            raise RunIdentityError("existing run identity does not match the resume request")
+
+        eligibility = repository_identity.get("run_of_record_eligibility")
+        if not isinstance(eligibility, Mapping) or not isinstance(
+            eligibility.get("eligible"), bool
+        ):
+            raise RunIdentityError("existing run has no valid eligibility record")
+        record_kind = "run-of-record" if eligibility["eligible"] else "dirty-diagnostic"
+        if run_identity.get("record_kind") != record_kind:
+            raise RunIdentityError("existing run record kind is inconsistent")
+        if require_run_of_record and record_kind != "run-of-record":
+            raise RunIdentityError("this operation requires a run of record")
+
+        preexisting_result: dict[str, Any] | None = None
+        result_path = directory / "result.json"
+        if result_path.exists():
+            preexisting_result = read_object("result.json")
+            if (
+                result_path.read_bytes() != canonical_json_bytes(preexisting_result)
+                or preexisting_result.get("schema") != RESULT_SCHEMA
+                or preexisting_result.get("measurement") != measurement
+                or preexisting_result.get("status") not in TERMINAL_STATUSES
+                or preexisting_result.get("record_kind") != record_kind
+                or preexisting_result.get("contract_sha256") != contract.sha256
+                or preexisting_result.get("config_sha256") != config_sha256
+                or not isinstance(preexisting_result.get("observations"), list)
+                or not isinstance(preexisting_result.get("failures"), list)
+                or not isinstance(preexisting_result.get("denominators"), dict)
+                or not isinstance(preexisting_result.get("ceilings"), dict)
+            ):
+                raise RunIdentityError(
+                    "existing unmanifested result is malformed or inconsistent"
+                )
+
+        committed_paths = {
+            str(name): Path(path).resolve()
+            for name, path in sorted((committed_inputs or {}).items())
+        }
+        recorded_inputs = repository_identity.get("committed_inputs", {})
+        if not isinstance(recorded_inputs, Mapping) or set(recorded_inputs) != set(
+            committed_paths
+        ):
+            raise RunIdentityError("existing run committed-input set does not match")
+
+        artifacts = RunArtifacts(directory)
+        for name in (
+            "materialized-contract.json",
+            "config.json",
+            "environment.json",
+        ):
+            artifacts.register_existing(directory / name)
+        provenance_failures: list[dict[str, Any]] = []
+        event_paths = sorted(directory.glob("provenance-event-*.json"))
+        expected_event_names = [
+            f"provenance-event-{index:03d}.json"
+            for index in range(1, len(event_paths) + 1)
+        ]
+        if [path.name for path in event_paths] != expected_event_names:
+            raise RunIdentityError("existing provenance-event sequence is not contiguous")
+        for path in event_paths:
+            try:
+                event = json.loads(path.read_text(encoding="utf-8"))
+            except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
+                provenance_failures.append(
+                    {
+                        "type": "run-identity-drift",
+                        "stage": "prior-process",
+                        "code": "provenance-event-unreadable",
+                        "message": f"A prior provenance event is unreadable: {path.name}",
+                        "expected": "canonical provenance event",
+                        "observed": type(exc).__name__,
+                    }
+                )
+                continue
+            rows = event.get("failures") if isinstance(event, dict) else None
+            if (
+                not isinstance(event, dict)
+                or path.read_bytes() != canonical_json_bytes(event)
+                or event.get("schema") != PROVENANCE_EVENT_SCHEMA
+                or not isinstance(rows, list)
+                or not all(isinstance(row, dict) for row in rows)
+            ):
+                provenance_failures.append(
+                    {
+                        "type": "run-identity-drift",
+                        "stage": "prior-process",
+                        "code": "provenance-event-invalid",
+                        "message": f"A prior provenance event is invalid: {path.name}",
+                        "expected": PROVENANCE_EVENT_SCHEMA,
+                        "observed": None,
+                    }
+                )
+            else:
+                provenance_failures.extend(dict(row) for row in rows)
+        for path in sorted(directory.glob(".provenance-event-*.partial")):
+            try:
+                event = json.loads(path.read_text(encoding="utf-8"))
+                rows = event.get("failures") if isinstance(event, dict) else None
+            except (OSError, UnicodeDecodeError, json.JSONDecodeError):
+                event = None
+                rows = None
+            if (
+                not isinstance(event, dict)
+                or path.read_bytes() != canonical_json_bytes(event)
+                or event.get("schema") != PROVENANCE_EVENT_SCHEMA
+                or not isinstance(rows, list)
+                or not all(isinstance(row, dict) for row in rows)
+            ):
+                provenance_failures.append(
+                    {
+                        "type": "run-identity-drift",
+                        "stage": "prior-process",
+                        "code": "partial-provenance-event",
+                        "message": (
+                            "A prior process left an incomplete provenance event: "
+                            f"{path.name}"
+                        ),
+                        "expected": PROVENANCE_EVENT_SCHEMA,
+                        "observed": None,
+                    }
+                )
+            else:
+                provenance_failures.extend(dict(row) for row in rows)
+        run = cls(
+            repository_root=root,
+            directory=directory,
+            run_id=run_id,
+            measurement=measurement,
+            contract=contract,
+            config=config_payload,
+            config_sha256=config_sha256,
+            repository_identity=dict(repository_identity),
+            environment=existing_environment,
+            artifacts=artifacts,
+            record_kind=record_kind,
+            _initial_repository_identity=deepcopy(dict(repository_identity)),
+            _committed_input_paths=committed_paths,
+            _detected_provenance_failures=provenance_failures,
+            _preexisting_result=preexisting_result,
+        )
+        run.pre_measurement_execution()
         return run
 
     def _write_identity_artifacts(self) -> None:
@@ -462,6 +690,34 @@ class EvaluationRun:
             )
         return failures
 
+    def _persist_provenance_failures(
+        self,
+        *,
+        stage: str,
+        failures: Iterable[Mapping[str, Any]],
+    ) -> None:
+        rows = [dict(failure) for failure in failures]
+        if not rows:
+            return
+        existing = sorted(self.directory.glob("provenance-event-*.json"))
+        expected_names = [
+            f"provenance-event-{index:03d}.json"
+            for index in range(1, len(existing) + 1)
+        ]
+        if [path.name for path in existing] != expected_names:
+            raise RunIdentityError("provenance-event sequence is not contiguous")
+        self.artifacts.write_json(
+            f"provenance-event-{len(existing) + 1:03d}.json",
+            {
+                "schema": PROVENANCE_EVENT_SCHEMA,
+                "stage": stage,
+                "detected_at_utc": datetime.now(timezone.utc)
+                .isoformat()
+                .replace("+00:00", "Z"),
+                "failures": rows,
+            },
+        )
+
     def pre_external_side_effect(self) -> None:
         """Fail closed if a billable operation no longer has frozen provenance."""
 
@@ -474,6 +730,9 @@ class EvaluationRun:
             )
         failures = self._provenance_drift_failures(stage="pre-external-side-effect")
         if failures:
+            self._persist_provenance_failures(
+                stage="pre-external-side-effect", failures=failures
+            )
             self._detected_provenance_failures.extend(deepcopy(failures))
             raise RunIdentityDriftError(failures)
 
@@ -484,6 +743,9 @@ class EvaluationRun:
             raise RuntimeError("evaluation run is already sealed")
         failures = self._provenance_drift_failures(stage="pre-measurement-execution")
         if failures:
+            self._persist_provenance_failures(
+                stage="pre-measurement-execution", failures=failures
+            )
             self._detected_provenance_failures.extend(deepcopy(failures))
             raise RunIdentityDriftError(failures)
 
@@ -492,6 +754,78 @@ class EvaluationRun:
         """Return the effective published status, including drift invalidation."""
 
         return self._sealed_status
+
+    @property
+    def has_unmanifested_result(self) -> bool:
+        """Return whether a prior process published the result but not its manifest."""
+
+        return self._preexisting_result is not None
+
+    def _refresh_artifact_records(self, *, include_result: bool) -> None:
+        """Hash the current filesystem tree once, immediately before manifesting it."""
+
+        self.artifacts.records.clear()
+        excluded = {(self.directory / "artifact-manifest.json").resolve()}
+        if not include_result:
+            excluded.add((self.directory / "result.json").resolve())
+        for candidate in sorted(
+            path for path in self.directory.rglob("*") if path.is_file()
+        ):
+            if candidate.resolve() not in excluded:
+                self.artifacts.register_existing(candidate)
+
+    def finalize_unmanifested_result(self) -> Path:
+        """Append only the missing manifest after a result/manifest crash window."""
+
+        if self._sealed:
+            raise RuntimeError("evaluation run is already sealed")
+        if self._preexisting_result is None:
+            raise RuntimeError("evaluation run has no unmanifested result")
+        result = deepcopy(self._preexisting_result)
+        provenance_failures = deepcopy(self._detected_provenance_failures)
+        newly_observed = self._provenance_drift_failures(stage="final-seal-recovery")
+        new_persistent = [
+            failure for failure in newly_observed if failure not in provenance_failures
+        ]
+        if new_persistent:
+            self._persist_provenance_failures(
+                stage="final-seal-recovery", failures=new_persistent
+            )
+        for failure in newly_observed:
+            if failure not in provenance_failures:
+                provenance_failures.append(failure)
+
+        failures = [dict(item) for item in result["failures"]]
+        status = str(result["status"])
+        if provenance_failures:
+            status = "invalid"
+            failures.append(
+                {
+                    "type": "unmanifested-result-invalidated",
+                    "stage": "final-seal-recovery",
+                    "result_status": result["status"],
+                    "message": (
+                        "The immutable result could not be rewritten after provenance "
+                        "changed; the recovered manifest is terminally invalid."
+                    ),
+                }
+            )
+            for failure in provenance_failures:
+                if failure not in failures:
+                    failures.append(failure)
+
+        self._refresh_artifact_records(include_result=True)
+        manifest = self.artifacts.build_manifest(
+            run_id=self.run_id,
+            contract_sha256=self.contract.sha256,
+            repository_identity=self.repository_identity,
+            status=status,
+            failures=failures,
+        )
+        path = self.artifacts.seal_manifest(manifest)
+        self._sealed = True
+        self._sealed_status = status
+        return path
 
     def seal(
         self,
@@ -506,11 +840,27 @@ class EvaluationRun:
 
         if self._sealed:
             raise RuntimeError("evaluation run is already sealed")
+        if self._preexisting_result is not None:
+            raise RuntimeError(
+                "evaluation run already has an immutable result; finalize its manifest"
+            )
         if status not in TERMINAL_STATUSES:
             raise ValueError(f"unsupported terminal status: {status!r}")
         failure_list = [dict(item) for item in failures]
         provenance_failures = deepcopy(self._detected_provenance_failures)
-        for failure in self._provenance_drift_failures(stage="final-seal"):
+        newly_observed_provenance_failures = self._provenance_drift_failures(
+            stage="final-seal"
+        )
+        new_persistent_failures = [
+            failure
+            for failure in newly_observed_provenance_failures
+            if failure not in provenance_failures
+        ]
+        if new_persistent_failures:
+            self._persist_provenance_failures(
+                stage="final-seal", failures=new_persistent_failures
+            )
+        for failure in newly_observed_provenance_failures:
             if failure not in provenance_failures:
                 provenance_failures.append(failure)
         effective_status = "invalid" if provenance_failures else status
@@ -534,6 +884,7 @@ class EvaluationRun:
             denominators=denominators,
             ceilings=ceilings,
         )
+        self._refresh_artifact_records(include_result=False)
         self.artifacts.write_json("result.json", result)
         manifest = self.artifacts.build_manifest(
             run_id=self.run_id,
