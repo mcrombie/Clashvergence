@@ -1,11 +1,20 @@
+"""Plain language:
+    Protect the behavior of long-running disruptions.
+
+Technical role:
+    Exercise shock conditions, propagation and regional impact through regression
+    cases.
+"""
+
 import unittest
 from unittest.mock import patch
 
-from src.metrics import build_turn_metrics
-from src.models import Faction, Region, RelationshipState, WorldState
-from src.resource_economy import apply_turn_food_economy, update_faction_resource_economy
-from src.resources import RESOURCE_COPPER, RESOURCE_GRAIN, RESOURCE_WILD_FOOD, seed_region_resource_profile
-from src.shocks import (
+from src.reporting.metrics import build_turn_metrics
+from src.core.models import Faction, Region, RelationshipState, WorldState
+from src.economy.food import apply_turn_food_economy
+from src.economy.turn import update_faction_resource_economy
+from src.economy.resources import RESOURCE_COPPER, RESOURCE_GRAIN, RESOURCE_WILD_FOOD, seed_region_resource_profile
+from src.society.shocks import (
     SHOCK_CLIMATE_ANOMALY,
     SHOCK_FAMINE,
     SHOCK_TRADE_COLLAPSE,
@@ -66,7 +75,7 @@ class ShockEcologyTests(unittest.TestCase):
         region.food_balance = -2.4
         region.food_stress_turns = 3
 
-        with patch("src.shocks.random.random", return_value=0.99):
+        with patch("src.society.shocks.random.random", return_value=0.99):
             resolve_food_and_disease_shocks(world)
 
         self.assertTrue(any(event.type == "shock_famine" for event in world.events))
@@ -140,7 +149,7 @@ class ShockEcologyTests(unittest.TestCase):
         region.ecological_integrity = 0.43
         update_faction_resource_economy(world)
 
-        with patch("src.shocks.random.random", return_value=0.99):
+        with patch("src.society.shocks.random.random", return_value=0.99):
             refresh_long_cycle_shocks(world)
 
         shock_types = {event.type for event in world.events}

@@ -1,16 +1,24 @@
+"""Plain language:
+    Protect the behavior of simulated military state.
+
+Technical role:
+    Exercise readiness, regional defenses and turn outcomes through regression cases.
+"""
+
 import unittest
 from unittest.mock import patch
 
-from src.actions import attack, develop, get_attack_target_score_components, get_development_target_score_components
-from src.simulation import _run_advance_projects_phase
+from src.actions.combat import attack, get_attack_target_score_components
+from src.actions.development import develop, get_development_target_score_components
+from src.actions.projects import advance_projects
 
 
 def _complete_projects(world, max_turns=4):
     for _ in range(max_turns):
-        _run_advance_projects_phase(world)
-from src.heartland import build_region_snapshot
-from src.metrics import build_turn_metrics
-from src.military import (
+        advance_projects(world)
+from src.reporting.region_history import build_region_snapshot
+from src.reporting.metrics import build_turn_metrics
+from src.politics.military import (
     PROJECT_BUILD_FORTIFICATIONS,
     PROJECT_BUILD_LOGISTICS_NODE,
     PROJECT_BUILD_NAVAL_BASE,
@@ -18,15 +26,15 @@ from src.military import (
     get_region_fortification_defense_bonus,
     refresh_military_state,
 )
-from src.models import Faction, Region, WorldState
-from src.resource_economy import update_faction_resource_economy
-from src.resources import (
+from src.core.models import Faction, Region, WorldState
+from src.economy.turn import update_faction_resource_economy
+from src.economy.resources import (
     PRODUCED_GOOD_PROVISIONS,
     PRODUCED_GOOD_WEAPONS,
     RESOURCE_GRAIN,
     seed_region_resource_profile,
 )
-from src.technology import TECH_COPPER_WORKING, TECH_ORGANIZED_LEVIES, TECH_ROAD_ADMINISTRATION
+from src.society.technology import TECH_COPPER_WORKING, TECH_ORGANIZED_LEVIES, TECH_ROAD_ADMINISTRATION
 
 
 class MilitaryInstitutionTests(unittest.TestCase):
@@ -117,7 +125,7 @@ class MilitaryInstitutionTests(unittest.TestCase):
         attacker_before = world.factions["FactionA"].manpower_pool
         defender_before = world.factions["FactionB"].manpower_pool
 
-        with patch("src.actions.random.random", return_value=0.0):
+        with patch("src.actions.combat.random.random", return_value=0.0):
             succeeded = attack("FactionA", "B", world)
 
         self.assertTrue(succeeded)
@@ -138,7 +146,7 @@ class MilitaryInstitutionTests(unittest.TestCase):
         self.assertGreater(score["attacker_naval_power"], 0.0)
         self.assertGreater(score["naval_attack_bonus"], 0.0)
 
-        with patch("src.actions.random.random", return_value=0.0):
+        with patch("src.actions.combat.random.random", return_value=0.0):
             attack("FactionA", "B", world)
         attack_event = next(event for event in world.events if event.type == "attack")
         self.assertGreater(attack_event.get("trade_blockade_added", 0.0), 0.0)
@@ -177,7 +185,7 @@ class MilitaryInstitutionTests(unittest.TestCase):
         attacker.production_chain_shortages[PRODUCED_GOOD_PROVISIONS] = 1.0
         refresh_military_state(world)
 
-        with patch("src.actions.random.random", return_value=0.0):
+        with patch("src.actions.combat.random.random", return_value=0.0):
             succeeded = attack("FactionA", "B", world)
 
         attack_event = next(event for event in world.events if event.type == "attack")

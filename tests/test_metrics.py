@@ -1,7 +1,14 @@
+"""Plain language:
+    Protect the behavior of competition reporting.
+
+Technical role:
+    Exercise recorded turn statistics and aggregate analysis through regression cases.
+"""
+
 import unittest
 
-from src.metrics import analyze_competition_metrics
-from src.models import Faction, WorldState
+from src.reporting.metrics import analyze_competition_metrics
+from src.core.models import Faction, WorldState
 
 
 class CompetitionMetricsTests(unittest.TestCase):

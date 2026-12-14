@@ -1,3 +1,11 @@
+"""Plain language:
+    Protect the behavior of command-line behavior.
+
+Technical role:
+    Exercise argument parsing, overrides and reporting choices through regression
+    cases.
+"""
+
 import types
 import unittest
 from unittest.mock import patch
@@ -51,9 +59,9 @@ class MainCliTests(unittest.TestCase):
         self.assertFalse(clash_main.should_generate_ai_narrative(types.SimpleNamespace(ai_narrative="off")))
 
     def test_should_generate_ai_narrative_auto_uses_environment_gate(self):
-        with patch("main.is_ai_interpretation_enabled", return_value=True):
+        with patch("src.cli.narrative_options.is_ai_interpretation_enabled", return_value=True):
             self.assertTrue(clash_main.should_generate_ai_narrative(types.SimpleNamespace(ai_narrative="auto")))
-        with patch("main.is_ai_interpretation_enabled", return_value=False):
+        with patch("src.cli.narrative_options.is_ai_interpretation_enabled", return_value=False):
             self.assertFalse(clash_main.should_generate_ai_narrative(types.SimpleNamespace(ai_narrative="auto")))
 
 

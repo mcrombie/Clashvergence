@@ -1,3 +1,10 @@
+# Plain language:
+#     Check resource and population accounting over complete runs.
+#
+# Technical role:
+#     Launch isolated workers, reconcile per-turn journals and publish conservation
+#     results.
+
 """Process-isolated runner for exact conservation-invariant audits."""
 
 from __future__ import annotations
@@ -685,7 +692,7 @@ def _worker(spec_path: Path, output_dir: Path) -> int:
         suite_spec_sha256 = _require_suite_spec_sha256(spec)
         from src.evaluation.audit import ConservationAuditor
         from src.evaluation.workloads import create_world_for_case
-        from src.simulation import run_turn
+        from src.core.simulation import run_turn
 
         world = create_world_for_case(
             case,
@@ -738,7 +745,7 @@ def _worker(spec_path: Path, output_dir: Path) -> int:
             }
         )
         if failure is None:
-            from src.ai_interpretation import build_ai_interpretation_summary
+            from src.narrative.narrative_summary import build_ai_interpretation_summary
 
             narrative_input = build_ai_interpretation_summary(
                 world,

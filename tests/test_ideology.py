@@ -1,7 +1,15 @@
+"""Plain language:
+    Protect the behavior of political movements.
+
+Technical role:
+    Exercise ideological support and its effect on faction behavior through regression
+    cases.
+"""
+
 import unittest
 
-from src.governance import get_faction_administrative_capacity_modifier
-from src.ideology import (
+from src.politics.governance import get_faction_administrative_capacity_modifier
+from src.politics.ideology import (
     IDEOLOGY_ANTI_TAX_PROVINCIALISM,
     IDEOLOGY_LEGALISM,
     IDEOLOGY_MERCHANT_CONSTITUTIONALISM,
@@ -10,7 +18,7 @@ from src.ideology import (
     initialize_ideologies,
     update_ideologies,
 )
-from src.internal_politics import (
+from src.politics.internal_politics import (
     BLOC_GUILDS,
     BLOC_MERCHANT_HOUSES,
     BLOC_PRIESTHOOD,
@@ -19,10 +27,10 @@ from src.internal_politics import (
     BLOC_URBAN_COMMONS,
     initialize_elite_blocs,
 )
-from src.metrics import build_turn_metrics
-from src.models import EliteBloc, Faction, FactionIdentity, FactionIdeologyState, Region, WorldState
-from src.technology import TECH_MARKET_ACCOUNTING, TECH_ROAD_ADMINISTRATION, TECH_TEMPLE_RECORDKEEPING
-from src.urban import URBAN_MARKET_TOWN, URBAN_PORT_CITY, URBAN_TEMPLE_CITY
+from src.reporting.metrics import build_turn_metrics
+from src.core.models import EliteBloc, Faction, FactionIdentity, FactionIdeologyState, Region, WorldState
+from src.society.technology import TECH_MARKET_ACCOUNTING, TECH_ROAD_ADMINISTRATION, TECH_TEMPLE_RECORDKEEPING
+from src.society.urban import URBAN_MARKET_TOWN, URBAN_PORT_CITY, URBAN_TEMPLE_CITY
 
 
 class IdeologyTests(unittest.TestCase):

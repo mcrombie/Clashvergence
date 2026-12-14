@@ -1,0 +1,12 @@
+"""Plain language:
+    Keep scripts that import src.ideology working after the package move.
+
+Technical role:
+    Use the same module object and settings as the canonical implementation.
+"""
+
+import sys
+
+from src.politics import ideology as _implementation
+
+sys.modules[__name__] = _implementation

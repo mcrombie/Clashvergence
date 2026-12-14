@@ -1,10 +1,18 @@
+"""Plain language:
+    Protect the behavior of faction knowledge.
+
+Technical role:
+    Exercise visible regions and changes to remembered information through regression
+    cases.
+"""
+
 import unittest
 
-from src.actions import explore, get_explorable_regions
-from src.heartland import create_rebel_faction
-from src.models import Faction, Region, WorldState
-from src.visibility import refresh_faction_visibility
-from src.world import create_world
+from src.actions.exploration import explore, get_explorable_regions
+from src.politics.rebellion import create_rebel_faction
+from src.core.models import Faction, Region, WorldState
+from src.gameplay.visibility import refresh_faction_visibility
+from src.core.world import create_world
 
 
 class VisibilityTests(unittest.TestCase):

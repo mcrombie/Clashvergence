@@ -1,10 +1,18 @@
+"""Plain language:
+    Protect the behavior of the spread of knowledge.
+
+Technical role:
+    Exercise regional adoption, diffusion and faction technology through regression
+    cases.
+"""
+
 from copy import deepcopy
 import unittest
 
-from src.actions import get_attack_target_score_components
-from src.administration import refresh_administrative_state
-from src.resource_economy import get_region_resource_output
-from src.technology import (
+from src.actions.combat import get_attack_target_score_components
+from src.politics.administration import refresh_administrative_state
+from src.economy.production import get_region_resource_output
+from src.society.technology import (
     TECH_COPPER_WORKING,
     TECH_IRRIGATION_METHODS,
     TECH_MARKET_ACCOUNTING,
@@ -13,7 +21,7 @@ from src.technology import (
     apply_development_technology_experience,
     update_technology_diffusion,
 )
-from src.world import create_world
+from src.core.world import create_world
 
 
 class TechnologyDiffusionTests(unittest.TestCase):

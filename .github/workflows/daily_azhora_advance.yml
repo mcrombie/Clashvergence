@@ -1,3 +1,5 @@
+# Plain language: Continue the saved Azhora history on a schedule.
+# Technical role: Advance one turn, export the web snapshot and publish changed state through Git.
 name: Daily Azhora Advance
 
 on:

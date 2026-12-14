@@ -1,4 +1,9 @@
-"""Repository-local launcher for the Clashvergence evaluation harness."""
+"""Plain language:
+    Launch the repository's evaluation commands.
+
+Technical role:
+    Resolve the checkout root and delegate argument handling to src.evaluation.cli.
+"""
 
 from pathlib import Path
 import sys

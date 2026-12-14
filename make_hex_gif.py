@@ -1,8 +1,16 @@
-"""
+"""Plain language:
+    Animate a World Builder hex-map scenario.
+
+Technical role:
+    Import the companion map tools, simulate the translated world and render successive
+    frames.
+
+
 Render a World Builder hex-map simulation as an animated GIF.
 Generates a small random continent, runs 50 turns of Clashvergence,
 and paints faction territory over the actual terrain hex grid.
 """
+
 from __future__ import annotations
 
 import json
@@ -263,12 +271,12 @@ print(f"  Translated: {len(map_def['regions'])} Clashvergence regions, "
 # ─────────────────────────────────────────────────────────────────────────────
 # Inject into Clashvergence and run simulation
 # ─────────────────────────────────────────────────────────────────────────────
-from main import _inject_map_file
-map_name, _ = _inject_map_file(str(tmp_cmap))
+from src.geography.map_files import register_map_file
+map_name, _ = register_map_file(str(tmp_cmap))
 
-from src.maps import MAPS
-from src.world import create_world
-from src.simulation import run_simulation
+from src.geography.maps import MAPS
+from src.core.world import create_world
+from src.core.simulation import run_simulation
 
 random.seed(SEED)
 world = create_world(map_name=map_name, num_factions=NUM_FACTIONS)

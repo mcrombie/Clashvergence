@@ -1,8 +1,16 @@
-"""Fetch the public-domain style corpus for interpretive narrative RAG.
+"""Plain language:
+    Prepare the source texts used by narrative retrieval.
+
+Technical role:
+    Download and clean the requested public-domain works into the local corpus
+    directory.
+
+Fetch the public-domain style corpus for interpretive narrative RAG.
 
 Run from the repository root:
     python corpus/fetch_corpus.py
 """
+
 from __future__ import annotations
 
 from pathlib import Path

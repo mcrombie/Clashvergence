@@ -1,11 +1,19 @@
+"""Plain language:
+    Protect the behavior of World Builder imports.
+
+Technical role:
+    Exercise accepted map data and rejection of invalid definitions through regression
+    cases.
+"""
+
 import copy
 import json
 import unittest
 
-from src.factions import validate_map_factions
-from src.maps import MAPS
-from src.world import create_world
-from src.world_builder_adapter import (
+from src.factions.creation import validate_map_factions
+from src.geography.maps import MAPS
+from src.core.world import create_world
+from src.geography.world_builder_adapter import (
     WorldBuilderMapError,
     WorldBuilderMapLimits,
     build_world_builder_map_definition,

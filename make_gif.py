@@ -1,4 +1,11 @@
-"""Generate a 50-turn simulation GIF from a randomly generated continent."""
+"""Plain language:
+    Create an animated example from a generated continent.
+
+Technical role:
+    Run the example simulation and encode map frames using the script's plotting
+    dependencies.
+"""
+
 from __future__ import annotations
 
 import random
@@ -14,9 +21,9 @@ FPS          = 6
 
 random.seed(SEED)
 
-from src.world import create_world
-from src.simulation import run_simulation
-from src.maps import MAPS
+from src.core.world import create_world
+from src.core.simulation import run_simulation
+from src.geography.maps import MAPS
 
 print(f"Generating map ({MAP_NAME}, seed={SEED})...")
 world = create_world(
@@ -35,7 +42,7 @@ print("  Done.")
 # ── rendering ─────────────────────────────────────────────────────────────────
 
 from debug_turn_visualizer import reconstruct_turn_snapshots, draw_snapshot
-from src.map_visualization import build_map_layout, get_map_edges, get_faction_color
+from src.visualization.map_visualization import build_map_layout, get_map_edges, get_faction_color
 
 try:
     import matplotlib.pyplot as plt

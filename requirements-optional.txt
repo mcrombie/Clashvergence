@@ -1,3 +1,5 @@
+# Plain language: Enable optional prose generation and diagnostic plotting.
+# Technical role: List the provider and plotting packages separately from the core simulation.
 # Optional AI narrative and AI faction naming support
 openai>=1.0.0
 

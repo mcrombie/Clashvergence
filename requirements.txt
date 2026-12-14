@@ -1,3 +1,5 @@
+# Plain language: Describe the core installation.
+# Technical role: The standard-library simulation has no required packages to install.
 # Core Clashvergence currently uses only the Python standard library.
 #
 # Optional AI narrative and AI faction naming support:

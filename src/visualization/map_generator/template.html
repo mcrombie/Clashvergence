@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<!-- Plain language: Preview map settings and prepare a simulation command.
+     Technical role: Inline the named assets in document order to produce a single standalone page. -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Clashvergence Map Generator</title>
+  <style>
+{{styles.css}}  </style>
+</head>
+<body>
+  <div class="shell">
+    <aside>
+      <h1>Map Generator</h1>
+      <p class="lede">Tune geography, preview the world graph, then use the generated command to run a Clashvergence simulation.</p>
+
+      <h2>World</h2>
+      <div class="control">
+        <label for="style">World Style</label>
+        <select id="style">
+          <option value="continent">Continent</option>
+          <option value="frontier">Frontier</option>
+          <option value="basin">Basin</option>
+          <option value="archipelago">Archipelago</option>
+          <option value="highlands">Highlands</option>
+        </select>
+      </div>
+      <div class="control">
+        <label for="seed">Seed</label>
+        <input id="seed" type="text" value="world-aurora">
+      </div>
+      <div class="control">
+        <label for="factions">Factions</label>
+        <div class="range-row"><input id="factions" type="range" min="2" max="10" value="5"><span class="value" id="factions-value"></span></div>
+      </div>
+      <div class="control">
+        <label for="regions">Regions</label>
+        <div class="range-row"><input id="regions" type="range" min="24" max="96" value="56"><span class="value" id="regions-value"></span></div>
+      </div>
+      <div class="control">
+        <label for="landmasses">Landmasses</label>
+        <div class="range-row"><input id="landmasses" type="range" min="1" max="8" value="2"><span class="value" id="landmasses-value"></span></div>
+      </div>
+
+      <h2>Geography</h2>
+      <div class="control">
+        <label for="water">Water Level</label>
+        <div class="range-row"><input id="water" type="range" min="0" max="0.9" step="0.01" value="0.34"><span class="value" id="water-value"></span></div>
+      </div>
+      <div class="control">
+        <label for="rivers">Rivers</label>
+        <div class="range-row"><input id="rivers" type="range" min="0" max="12" value="4"><span class="value" id="rivers-value"></span></div>
+      </div>
+      <div class="control">
+        <label for="mountains">Mountain Spines</label>
+        <div class="range-row"><input id="mountains" type="range" min="0" max="10" value="3"><span class="value" id="mountains-value"></span></div>
+      </div>
+      <div class="control">
+        <label for="climate">Climate Mode</label>
+        <select id="climate">
+          <option value="varied">Varied</option>
+          <option value="temperate">Temperate</option>
+          <option value="arid">Arid</option>
+          <option value="steppe">Steppe</option>
+          <option value="cold">Cold</option>
+          <option value="tropical">Tropical</option>
+          <option value="mediterranean">Mediterranean</option>
+          <option value="continental">Continental</option>
+          <option value="polar">Polar</option>
+          <option value="Cfb">Cfb Oceanic</option>
+          <option value="BSh">BSh Hot Steppe</option>
+          <option value="Dfc">Dfc Subarctic</option>
+        </select>
+      </div>
+      <div class="control">
+        <label for="richness">Resource Richness</label>
+        <div class="range-row"><input id="richness" type="range" min="0.45" max="1.8" step="0.01" value="1.05"><span class="value" id="richness-value"></span></div>
+      </div>
+      <div class="control">
+        <label for="chokepoints">Chokepoint Density</label>
+        <div class="range-row"><input id="chokepoints" type="range" min="0" max="1" step="0.01" value="0.52"><span class="value" id="chokepoints-value"></span></div>
+      </div>
+      <div class="control">
+        <label for="diversity">Terrain Diversity</label>
+        <div class="range-row"><input id="diversity" type="range" min="0" max="1" step="0.01" value="0.72"><span class="value" id="diversity-value"></span></div>
+      </div>
+      <div class="control">
+        <label for="starts">Starting Placement</label>
+        <select id="starts">
+          <option value="balanced">Balanced</option>
+          <option value="coastal">Coastal</option>
+          <option value="heartland">Heartland</option>
+          <option value="frontier">Frontier</option>
+        </select>
+      </div>
+      <div class="actions">
+        <button id="reroll" type="button">Reroll Seed</button>
+        <button class="secondary" id="copy" type="button">Copy Command</button>
+        <button class="secondary" id="export" type="button">Export JSON</button>
+      </div>
+    </aside>
+
+    <main>
+      <div class="topbar">
+        <div>
+          <strong id="title">Generated World</strong>
+          <p class="lede" id="subtitle"></p>
+        </div>
+      </div>
+      <div class="preview-wrap">
+        <div class="preview" id="preview"></div>
+      </div>
+      <div class="footer">
+        <div class="output"><code id="command"></code></div>
+        <div class="stats"><div class="stat-grid" id="stats"></div></div>
+      </div>
+    </main>
+  </div>
+
+  <script>
+{{preview.js}}
+{{controls.js}}  </script>
+</body>
+</html>

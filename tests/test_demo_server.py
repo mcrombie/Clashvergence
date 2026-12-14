@@ -1,11 +1,19 @@
+"""Plain language:
+    Protect the behavior of the public demo protocol.
+
+Technical role:
+    Exercise HTTP responses, request validation and session handling through regression
+    cases.
+"""
+
 import http.client
 import json
 import threading
 import unittest
 from unittest.mock import patch
 
-from src.demo_server import create_demo_http_server
-from src.demo_sessions import DemoSessionManager
+from src.api.demo_server import create_demo_http_server
+from src.api.demo_sessions import DemoSessionManager
 from tests.test_demo_sessions import _demo_map
 
 

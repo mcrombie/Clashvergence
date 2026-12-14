@@ -1,21 +1,28 @@
+"""Plain language:
+    Protect the behavior of faction priorities.
+
+Technical role:
+    Exercise doctrine profiles and their influence on simulated decisions through
+    regression cases.
+"""
+
 import unittest
 
-from src.actions import get_attack_target_score_components, get_expand_target_score_components
-from src.doctrine import (
+from src.actions.combat import get_attack_target_score_components
+from src.actions.expansion import get_expand_target_score_components
+from src.factions.doctrine import (
     HOMELAND_IMPRINT_WEIGHT,
     compute_faction_doctrine_profile,
     get_faction_region_alignment,
     update_faction_doctrines,
 )
-from src.models import Event, Faction
-from src.simulation import run_turn
-from src.simulation_ui import (
-    build_simulation_snapshots,
-    build_simulation_view_model,
-    render_simulation_html,
-)
-from src.terrain import format_terrain_label
-from src.world import create_world
+from src.core.models import Event, Faction
+from src.core.simulation import run_turn
+from src.visualization.simulation_viewer.snapshots import build_simulation_snapshots
+from src.visualization.simulation_viewer.view_model import build_simulation_view_model
+from src.visualization.simulation_viewer.viewer import render_simulation_html
+from src.geography.terrain import format_terrain_label
+from src.core.world import create_world
 
 
 class FactionDoctrineTests(unittest.TestCase):

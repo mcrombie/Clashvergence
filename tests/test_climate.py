@@ -1,8 +1,15 @@
+"""Plain language:
+    Protect the behavior of climate rules.
+
+Technical role:
+    Exercise climate categories and their regional effects through regression cases.
+"""
+
 import unittest
 from unittest.mock import patch
 
-from src.actions import get_attack_target_score_components
-from src.climate import (
+from src.actions.combat import get_attack_target_score_components
+from src.geography.climate import (
     classify_koppen_climate,
     format_climate_code_label,
     get_climate_similarity,
@@ -11,33 +18,29 @@ from src.climate import (
     get_seasonal_climate_unrest_multiplier,
     normalize_climate,
 )
-from src.doctrine import (
+from src.factions.doctrine import (
     get_faction_climate_affinity,
     get_faction_region_alignment,
     update_faction_doctrines,
 )
-from src.models import Faction, Region, WorldState
-from src.region_state import get_region_attack_projection_modifier
-from src.resource_economy import (
-    apply_turn_food_economy,
-    get_region_effective_income,
-    get_region_food_spoilage_rate,
-    get_region_maintenance_cost,
-)
-from src.resources import (
+from src.core.models import Faction, Region, WorldState
+from src.core.region_state import get_region_attack_projection_modifier
+from src.economy.food import apply_turn_food_economy, get_region_food_spoilage_rate
+from src.economy.taxation import get_region_effective_income, get_region_maintenance_cost
+from src.economy.resources import (
     RESOURCE_GRAIN,
     RESOURCE_HORSES,
     seed_region_resource_profile,
 )
-from src.shocks import (
+from src.society.shocks import (
     SHOCK_CLIMATE_ANOMALY,
     get_region_active_shock_intensity,
     refresh_long_cycle_shocks,
 )
-from src.heartland import (
+from src.politics.integration import (
     update_region_integration,
 )
-from src.world import create_world
+from src.core.world import create_world
 
 
 class ClimateSystemTests(unittest.TestCase):
@@ -373,7 +376,7 @@ class ClimateSystemTests(unittest.TestCase):
         arid_world = build_world("arid")
         oceanic_world = build_world("oceanic")
 
-        with patch("src.shocks.random.random", return_value=0.08):
+        with patch("src.society.shocks.random.random", return_value=0.08):
             refresh_long_cycle_shocks(arid_world)
             refresh_long_cycle_shocks(oceanic_world)
 

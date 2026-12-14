@@ -1,11 +1,21 @@
+"""Plain language:
+    Protect the behavior of style-assisted narration.
+
+Technical role:
+    Exercise local indexing, narrator selection and mocked requests through regression
+    cases.
+"""
+
 import os
 from pathlib import Path
 import shutil
 import unittest
 from unittest.mock import patch
 
-from src import ai_interpretation
-from src.narrative_rag import (
+from src.narrative import interpretation as ai_interpretation
+from src.narrative.narrator import enrich_summary_with_narrator_origin_context
+from src.narrative.story_seeds import enrich_summary_for_narrative_rag
+from src.narrative.style_retrieval import (
     build_generation_queries,
     build_rag_index,
     retrieve_syncretic_style_context,
@@ -70,7 +80,7 @@ class NarrativeRagTests(unittest.TestCase):
             ],
         }
 
-        enriched = ai_interpretation.enrich_summary_with_narrator_origin_context(summary)
+        enriched = enrich_summary_with_narrator_origin_context(summary)
         context = enriched["narrator_origin_context"]
 
         self.assertEqual(context["ancestral_faction"], "Boueni Band")
@@ -140,7 +150,7 @@ class NarrativeRagTests(unittest.TestCase):
             "successor_lineages": [],
         }
 
-        enriched = ai_interpretation.enrich_summary_for_narrative_rag(summary)
+        enriched = enrich_summary_for_narrative_rag(summary)
         seeds = enriched["story_seed_digest"]
         seed_text = " ".join(seed["interpretive_frame"] for seed in seeds)
 

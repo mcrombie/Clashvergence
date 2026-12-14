@@ -1,3 +1,11 @@
+"""Plain language:
+    Inspect Azhora outcomes across many seeds.
+
+Technical role:
+    Prepare the scenario, collect per-run measures and write text and JSON calibration
+    reports.
+"""
+
 from __future__ import annotations
 
 import argparse
@@ -22,10 +30,10 @@ from experiments.experiment_balance_dashboard import (  # noqa: E402
     build_dual_track_observability,
     build_system_activity,
 )
-from src.maps import MAPS  # noqa: E402
-from src.metrics import analyze_competition_metrics  # noqa: E402
-from src.simulation import run_simulation  # noqa: E402
-from src.world import create_world  # noqa: E402
+from src.geography.maps import MAPS  # noqa: E402
+from src.reporting.metrics import analyze_competition_metrics  # noqa: E402
+from src.core.simulation import run_simulation  # noqa: E402
+from src.core.world import create_world  # noqa: E402
 
 
 DEFAULT_SOURCE_MAP_CANDIDATES = [

@@ -1,3 +1,10 @@
+"""Plain language:
+    Protect the behavior of the frozen evaluation rules.
+
+Technical role:
+    Exercise contract validation, provenance and run setup through regression cases.
+"""
+
 import json
 from pathlib import Path
 import shutil

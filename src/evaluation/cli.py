@@ -1,3 +1,10 @@
+# Plain language:
+#     Expose the evaluation harness as a command-line tool.
+#
+# Technical role:
+#     Parse suite and contract options and dispatch validation or an explicitly requested
+#     evaluation.
+
 """Command-line entry point for Clashvergence's frozen evaluation contract."""
 
 from __future__ import annotations

@@ -1,3 +1,11 @@
+"""Plain language:
+    Inspect territorial changes in a diagnostic animation.
+
+Technical role:
+    Reconstruct turn snapshots from a run and render frames with the optional plotting
+    library.
+"""
+
 from __future__ import annotations
 
 import argparse
@@ -5,17 +13,17 @@ import copy
 import random
 from pathlib import Path
 
-from src.factions import get_map_starting_region_counts
-from src.map_visualization import (
+from src.factions.creation import get_map_starting_region_counts
+from src.visualization.map_visualization import (
     build_map_layout,
     get_faction_color,
     get_map_edges,
     natural_sort_key,
 )
-from src.maps import MAPS
-from src.metrics import get_turn_metrics
-from src.simulation import run_simulation
-from src.world import create_world
+from src.geography.maps import MAPS
+from src.reporting.metrics import get_turn_metrics
+from src.core.simulation import run_simulation
+from src.core.world import create_world
 
 
 DEFAULT_OUTPUT = Path("reports/debug_turn_playback.gif")

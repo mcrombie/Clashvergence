@@ -1,11 +1,18 @@
+"""Plain language:
+    Protect the behavior of history during a running simulation.
+
+Technical role:
+    Exercise live state and reader output through regression cases.
+"""
+
 import json
 import shutil
 import unittest
 from pathlib import Path
 
-from src.live_lore import write_live_lore
-from src.simulation import run_simulation
-from src.world import create_world
+from src.reporting.live_lore import write_live_lore
+from src.core.simulation import run_simulation
+from src.core.world import create_world
 
 
 class LiveLoreTests(unittest.TestCase):

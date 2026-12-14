@@ -1,3 +1,11 @@
+"""Plain language:
+    Study the Immortal Empires Lite scenario across repeated histories.
+
+Technical role:
+    Apply scenario settings and aggregate faction and world outcomes for the experiment
+    report.
+"""
+
 from __future__ import annotations
 
 import argparse
@@ -16,26 +24,26 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from src.administration import refresh_administrative_state  # noqa: E402
-from src.civilization_cycle import initialize_established_civilization_cycle  # noqa: E402
-from src.diplomacy import canonical_relationship_pair  # noqa: E402
-from src.ethnicity import seed_region_ethnicity  # noqa: E402
-from src.faction_arrivals import apply_due_faction_arrivals  # noqa: E402
-from src.faction_naming import get_configured_faction_internal_ids  # noqa: E402
-from src.integration import initialize_region_history  # noqa: E402
-from src.maps import MAPS  # noqa: E402
-from src.metrics import analyze_competition_metrics  # noqa: E402
-from src.military import refresh_military_state  # noqa: E402
-from src.models import Religion, RelationshipState, WarState, WorldState  # noqa: E402
-from src.population import (  # noqa: E402
+from src.politics.administration import refresh_administrative_state  # noqa: E402
+from src.politics.civilization_cycle import initialize_established_civilization_cycle  # noqa: E402
+from src.politics.diplomacy import canonical_relationship_pair  # noqa: E402
+from src.society.ethnicity import seed_region_ethnicity  # noqa: E402
+from src.factions.faction_arrivals import apply_due_faction_arrivals  # noqa: E402
+from src.factions.faction_naming import get_configured_faction_internal_ids  # noqa: E402
+from src.reporting.region_history import initialize_region_history  # noqa: E402
+from src.geography.maps import MAPS  # noqa: E402
+from src.reporting.metrics import analyze_competition_metrics  # noqa: E402
+from src.politics.military import refresh_military_state  # noqa: E402
+from src.core.models import Religion, RelationshipState, WarState, WorldState  # noqa: E402
+from src.society.population import (  # noqa: E402
     estimate_region_population_from_resource_profile,
     update_region_settlement_levels,
 )
-from src.religion import seed_region_religion  # noqa: E402
-from src.resource_economy import update_faction_resource_economy  # noqa: E402
-from src.shocks import SHOCK_EVENT_TYPES, SHOCK_RECOVERY, start_shock  # noqa: E402
-from src.simulation import run_turn  # noqa: E402
-from src.world import create_world  # noqa: E402
+from src.society.religion import seed_region_religion  # noqa: E402
+from src.economy.turn import update_faction_resource_economy  # noqa: E402
+from src.society.shocks import SHOCK_EVENT_TYPES, SHOCK_RECOVERY, start_shock  # noqa: E402
+from src.core.simulation import run_turn  # noqa: E402
+from src.core.world import create_world  # noqa: E402
 
 
 DEFAULT_MAP_FILE = ROOT / "experiments" / "immortal_empires_lite.cmap.json"
@@ -1745,7 +1753,7 @@ def main() -> None:
         encoding="utf-8",
     )
     if args.viewer_output is not None and viewer_world is not None:
-        from src.simulation_ui import write_simulation_html
+        from src.visualization.simulation_viewer.viewer import write_simulation_html
 
         viewer_map = _prepare_map_for_condition(
             map_definition,

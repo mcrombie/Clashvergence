@@ -1,7 +1,15 @@
+"""Plain language:
+    Protect the behavior of interpretive summaries.
+
+Technical role:
+    Exercise narrative inputs and provider-independent history content through
+    regression cases.
+"""
+
 import unittest
 
-from src.ai_interpretation import build_ai_interpretation_summary
-from src.models import (
+from src.narrative.narrative_summary import build_ai_interpretation_summary
+from src.core.models import (
     Event,
     Faction,
     FactionIdentity,

@@ -1,3 +1,11 @@
+"""Plain language:
+    Protect the behavior of faction identity.
+
+Technical role:
+    Exercise naming rules, culture roots and identity consistency through regression
+    cases.
+"""
+
 import json
 import os
 import sys
@@ -5,19 +13,19 @@ import types
 import unittest
 from unittest.mock import patch
 
-from src.faction_naming import (
+from src.factions.faction_naming import (
     REAL_NAME_BLOCKLIST,
     extract_culture_root,
     generate_faction_identities,
     get_culture_name_signature,
 )
-from src.factions import create_factions
-from src.maps import MAPS
-from src.models import FactionIdentity
-from src.polity_naming import culture_roots_for_names
-from src.simulation import run_simulation
-from src.world import create_world
-from src.world_serialization import deserialize_world, serialize_world
+from src.factions.creation import create_factions
+from src.geography.maps import MAPS
+from src.core.models import FactionIdentity
+from src.factions.polity_naming import culture_roots_for_names
+from src.core.simulation import run_simulation
+from src.core.world import create_world
+from src.persistence.world_serialization import deserialize_world, serialize_world
 
 
 def _build_test_language_overrides():
@@ -423,7 +431,7 @@ class FactionNamingTests(unittest.TestCase):
             OpenAI=lambda api_key=None: _FakeOpenAIClient("Altherand")
         )
 
-        with patch("src.faction_naming.AI_FACTION_NAMING_ENABLED", True), \
+        with patch("src.factions.faction_naming.AI_FACTION_NAMING_ENABLED", True), \
                 patch.dict(os.environ, {"OPENAI_API_KEY": "test-key"}, clear=False), \
                 patch.dict(sys.modules, {"openai": fake_openai_module}):
             identity = generate_faction_identities(1, naming_seed="ai_case")[0]
@@ -438,7 +446,7 @@ class FactionNamingTests(unittest.TestCase):
             OpenAI=lambda api_key=None: _FakeOpenAIClient("Qin")
         )
 
-        with patch("src.faction_naming.AI_FACTION_NAMING_ENABLED", True), \
+        with patch("src.factions.faction_naming.AI_FACTION_NAMING_ENABLED", True), \
                 patch.dict(os.environ, {"OPENAI_API_KEY": "test-key"}, clear=False), \
                 patch.dict(sys.modules, {"openai": fake_openai_module}):
             identity = generate_faction_identities(1, naming_seed="ai_fallback_case")[0]
@@ -452,8 +460,8 @@ class FactionNamingTests(unittest.TestCase):
             OpenAI=lambda api_key=None: _FakeOpenAIClient(["Qiaxakaar", "Veloranthi"])
         )
 
-        with patch("src.faction_naming.AI_FACTION_NAMING_ENABLED", True), \
-                patch("src.faction_naming.AI_FACTION_NAMING_MAX_ATTEMPTS", 2), \
+        with patch("src.factions.faction_naming.AI_FACTION_NAMING_ENABLED", True), \
+                patch("src.factions.faction_naming.AI_FACTION_NAMING_MAX_ATTEMPTS", 2), \
                 patch.dict(os.environ, {"OPENAI_API_KEY": "test-key"}, clear=False), \
                 patch.dict(sys.modules, {"openai": fake_openai_module}):
             identity = generate_faction_identities(1, naming_seed="ai_retry_case")[0]
@@ -467,8 +475,8 @@ class FactionNamingTests(unittest.TestCase):
             OpenAI=lambda api_key=None: _FakeOpenAIClient(["Qiaxakaar", "Zhaoxnia", "Xazjion"])
         )
 
-        with patch("src.faction_naming.AI_FACTION_NAMING_ENABLED", True), \
-                patch("src.faction_naming.AI_FACTION_NAMING_MAX_ATTEMPTS", 3), \
+        with patch("src.factions.faction_naming.AI_FACTION_NAMING_ENABLED", True), \
+                patch("src.factions.faction_naming.AI_FACTION_NAMING_MAX_ATTEMPTS", 3), \
                 patch.dict(os.environ, {"OPENAI_API_KEY": "test-key"}, clear=False), \
                 patch.dict(sys.modules, {"openai": fake_openai_module}):
             identity = generate_faction_identities(1, naming_seed="ai_quality_fallback")[0]

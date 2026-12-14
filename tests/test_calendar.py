@@ -1,10 +1,17 @@
+"""Plain language:
+    Protect the behavior of simulation time.
+
+Technical role:
+    Exercise snapshot labels, years and dominant seasons through regression cases.
+"""
+
 import unittest
 from unittest.mock import patch
 
 import main as clash_main
-from src.actions import get_attack_target_score_components
-from src.agents import choose_action
-from src.calendar import (
+from src.actions.combat import get_attack_target_score_components
+from src.factions.action_selection import choose_action
+from src.core.calendar import (
     format_snapshot_date,
     format_turn_date,
     format_turn_span,
@@ -15,10 +22,10 @@ from src.calendar import (
     get_snapshot_year,
     is_year_end,
 )
-from src.models import Event
-from src.simulation import run_turn
-from src.simulation_ui import build_simulation_snapshots
-from src.world import create_world
+from src.core.models import Event
+from src.core.simulation import run_turn
+from src.visualization.simulation_viewer.snapshots import build_simulation_snapshots
+from src.core.world import create_world
 
 
 class CalendarHelpersTests(unittest.TestCase):
@@ -48,13 +55,13 @@ class SeasonalCadenceTests(unittest.TestCase):
     def test_slow_systems_resolve_once_per_annual_turn(self):
         world = create_world(map_name="thirteen_region_ring", num_factions=4, seed="calendar-cadence")
 
-        with patch("src.simulation.choose_actions", return_value=[]), \
-            patch("src.simulation.update_religious_legitimacy") as religious_mock, \
-            patch("src.simulation.resolve_dynastic_succession") as succession_mock, \
-            patch("src.simulation.update_region_populations") as population_mock, \
-            patch("src.simulation.update_region_settlement_levels") as settlement_mock, \
-            patch("src.simulation.update_rebel_faction_status") as rebel_mock, \
-            patch("src.simulation.update_faction_polity_tiers") as polity_mock:
+        with patch("src.core.simulation.choose_actions", return_value=[]), \
+            patch("src.core.simulation.update_religious_legitimacy") as religious_mock, \
+            patch("src.core.simulation.resolve_dynastic_succession") as succession_mock, \
+            patch("src.core.simulation.update_region_populations") as population_mock, \
+            patch("src.core.simulation.update_region_settlement_levels") as settlement_mock, \
+            patch("src.core.simulation.update_rebel_faction_status") as rebel_mock, \
+            patch("src.core.simulation.update_faction_polity_tiers") as polity_mock:
             for _ in range(4):
                 run_turn(world, randomize_order=False, verbose=False)
 
@@ -68,7 +75,7 @@ class SeasonalCadenceTests(unittest.TestCase):
     def test_snapshots_and_event_format_include_calendar_labels(self):
         world = create_world(map_name="thirteen_region_ring", num_factions=4, seed="calendar-ui")
         world.regions["M"].terrain_tags = ["highland", "forest"]
-        with patch("src.simulation.choose_actions", return_value=[]):
+        with patch("src.core.simulation.choose_actions", return_value=[]):
             for _ in range(4):
                 run_turn(world, randomize_order=False, verbose=False)
 
@@ -96,9 +103,9 @@ class SeasonalCadenceTests(unittest.TestCase):
         world.factions[attacker_name].treasury = 6
         world.factions[defender_name].treasury = 6
 
-        with patch("src.actions.get_annual_dominant_season", return_value="Summer"):
+        with patch("src.actions.combat.get_annual_dominant_season", return_value="Summer"):
             summer_score = get_attack_target_score_components("D", attacker_name, world)
-        with patch("src.actions.get_annual_dominant_season", return_value="Winter"):
+        with patch("src.actions.combat.get_annual_dominant_season", return_value="Winter"):
             winter_score = get_attack_target_score_components("D", attacker_name, world)
 
         self.assertGreater(summer_score["success_chance"], winter_score["success_chance"])
@@ -116,17 +123,17 @@ class SeasonalCadenceTests(unittest.TestCase):
         faction.doctrine_profile.insularity = 0.75
         faction.treasury = 10
 
-        with patch("src.agents.get_attackable_regions", return_value=["D"]), \
-            patch("src.agents.get_expandable_regions", return_value=[]), \
-            patch("src.agents.get_developable_regions", return_value=["A"]), \
-            patch("src.agents.choose_attack_target", return_value="D"), \
-            patch("src.agents.choose_develop_target", return_value="A"), \
-            patch("src.agents.score_attack_target", return_value=68), \
-            patch("src.agents.get_attack_target_score_components", return_value={"diplomacy_status": "neutral", "score": 68}), \
-            patch("src.agents.get_development_target_score_components", return_value={"score": 4.0}):
-            with patch("src.agents.get_annual_dominant_season", return_value="Summer"):
+        with patch("src.factions.action_selection.get_attackable_regions", return_value=["D"]), \
+            patch("src.factions.action_selection.get_expandable_regions", return_value=[]), \
+            patch("src.factions.action_selection.get_developable_regions", return_value=["A"]), \
+            patch("src.factions.action_selection.choose_attack_target", return_value="D"), \
+            patch("src.factions.action_selection.choose_develop_target", return_value="A"), \
+            patch("src.factions.action_selection.score_attack_target", return_value=68), \
+            patch("src.factions.action_selection.get_attack_target_score_components", return_value={"diplomacy_status": "neutral", "score": 68}), \
+            patch("src.factions.action_selection.get_development_target_score_components", return_value={"score": 4.0}):
+            with patch("src.factions.action_selection.get_annual_dominant_season", return_value="Summer"):
                 summer_action = choose_action(faction_name, world)
-            with patch("src.agents.get_annual_dominant_season", return_value="Winter"):
+            with patch("src.factions.action_selection.get_annual_dominant_season", return_value="Winter"):
                 winter_action = choose_action(faction_name, world)
 
         self.assertEqual(summer_action, ("attack", "D"))

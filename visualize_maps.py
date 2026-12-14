@@ -1,10 +1,18 @@
+"""Plain language:
+    Preview the geometry of the built-in maps.
+
+Technical role:
+    Validate the requested names against the map catalog and call the map visualization
+    helpers.
+"""
+
 from __future__ import annotations
 
 import argparse
 from pathlib import Path
 
-from src.maps import MAPS
-from src.map_visualization import render_index_html, render_map_html
+from src.geography.maps import MAPS
+from src.visualization.map_visualization import render_index_html, render_map_html
 
 
 DEFAULT_OUTPUT_DIR = Path("reports/map_visuals")

@@ -1,0 +1,318 @@
+/* Plain language: Arrange the local game controls and map.
+ * Technical role: Style the action buttons, SVG and detail panels. */
+    :root {
+      color-scheme: light;
+      --bg: #f4f1ea;
+      --surface: #fffdfa;
+      --surface-2: #ece7dd;
+      --ink: #182026;
+      --muted: #65727a;
+      --line: #d0c8ba;
+      --accent: #176b66;
+      --accent-2: #8d3f39;
+      --owned: #176b66;
+      --visible: #c9822b;
+      --known: #87919a;
+      --unknown: #c9c3b8;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      letter-spacing: 0;
+    }
+
+    button, select {
+      font: inherit;
+    }
+
+    .shell {
+      min-height: 100vh;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 390px;
+      grid-template-rows: auto minmax(0, 1fr);
+    }
+
+    header {
+      grid-column: 1 / -1;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--line);
+      background: var(--surface);
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 720;
+    }
+
+    .subhead {
+      margin-top: 3px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .status {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      gap: 8px;
+      font-size: 13px;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      min-height: 28px;
+      padding: 4px 9px;
+      border: 1px solid var(--line);
+      background: var(--surface-2);
+      border-radius: 6px;
+      white-space: nowrap;
+    }
+
+    main {
+      min-width: 0;
+      padding: 18px;
+      display: grid;
+      grid-template-rows: minmax(360px, 1fr) auto;
+      gap: 14px;
+    }
+
+    .map-panel {
+      min-height: 360px;
+      border: 1px solid var(--line);
+      background: var(--surface);
+      border-radius: 8px;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .map-toolbar {
+      position: absolute;
+      left: 12px;
+      top: 12px;
+      z-index: 2;
+      display: flex;
+      gap: 8px;
+    }
+
+    .icon-button {
+      min-width: 36px;
+      min-height: 34px;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      background: rgba(255, 253, 250, 0.92);
+      color: var(--ink);
+      cursor: pointer;
+    }
+
+    svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .edge {
+      stroke: #8c8173;
+      stroke-width: 2;
+      opacity: 0.55;
+    }
+
+    .region-node {
+      stroke: #242a2f;
+      stroke-width: 2;
+      cursor: pointer;
+      transition: stroke-width 120ms ease, transform 120ms ease;
+    }
+
+    .region-node.selected {
+      stroke-width: 4;
+      stroke: var(--accent-2);
+    }
+
+    .region-label {
+      pointer-events: none;
+      font-size: 18px;
+      font-weight: 760;
+      fill: #101519;
+      text-anchor: middle;
+      dominant-baseline: central;
+    }
+
+    .map-note {
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.45;
+    }
+
+    .bottom-strip {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .metric {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--surface);
+      padding: 10px;
+      min-width: 0;
+    }
+
+    .metric-label {
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .metric-value {
+      margin-top: 4px;
+      font-weight: 720;
+      font-size: 17px;
+      overflow-wrap: anywhere;
+    }
+
+    aside {
+      min-width: 0;
+      border-left: 1px solid var(--line);
+      background: var(--surface);
+      padding: 16px;
+      display: grid;
+      grid-template-rows: auto auto minmax(0, 1fr);
+      gap: 14px;
+      overflow: auto;
+    }
+
+    section {
+      min-width: 0;
+    }
+
+    h2 {
+      margin: 0 0 8px;
+      font-size: 15px;
+      font-weight: 720;
+    }
+
+    .action-list {
+      display: grid;
+      gap: 8px;
+    }
+
+    .action-button {
+      width: 100%;
+      text-align: left;
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      background: #f7f4ee;
+      color: var(--ink);
+      padding: 9px 10px;
+      cursor: pointer;
+    }
+
+    .action-button.selected {
+      border-color: var(--accent);
+      box-shadow: inset 0 0 0 1px var(--accent);
+      background: #edf7f5;
+    }
+
+    .action-label {
+      display: block;
+      font-weight: 700;
+    }
+
+    .action-reason {
+      display: block;
+      color: var(--muted);
+      font-size: 12px;
+      margin-top: 3px;
+      line-height: 1.35;
+    }
+
+    .primary {
+      width: 100%;
+      min-height: 40px;
+      border: 0;
+      border-radius: 7px;
+      background: var(--accent);
+      color: white;
+      cursor: pointer;
+      font-weight: 720;
+    }
+
+    .primary:disabled {
+      cursor: wait;
+      opacity: 0.65;
+    }
+
+    .detail-panel, .events {
+      border-top: 1px solid var(--line);
+      padding-top: 12px;
+    }
+
+    .detail-grid {
+      display: grid;
+      grid-template-columns: 120px minmax(0, 1fr);
+      gap: 7px 10px;
+      font-size: 13px;
+      line-height: 1.35;
+    }
+
+    .detail-key {
+      color: var(--muted);
+    }
+
+    .detail-value {
+      overflow-wrap: anywhere;
+    }
+
+    .event-list {
+      display: grid;
+      gap: 8px;
+      padding-bottom: 20px;
+    }
+
+    .event-item {
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      padding: 8px;
+      background: #faf8f2;
+      font-size: 13px;
+      line-height: 1.35;
+    }
+
+    .error {
+      color: #8d3f39;
+      font-size: 13px;
+      min-height: 18px;
+    }
+
+    @media (max-width: 960px) {
+      .shell {
+        grid-template-columns: 1fr;
+        grid-template-rows: auto minmax(420px, 58vh) auto;
+      }
+
+      main {
+        padding: 12px;
+      }
+
+      aside {
+        border-left: 0;
+        border-top: 1px solid var(--line);
+      }
+
+      .bottom-strip {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }

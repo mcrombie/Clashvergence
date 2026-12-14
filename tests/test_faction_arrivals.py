@@ -1,12 +1,19 @@
+"""Plain language:
+    Protect the behavior of delayed starts.
+
+Technical role:
+    Exercise activation timing and participation in the world through regression cases.
+"""
+
 import unittest
 from unittest.mock import patch
 
-from src.faction_arrivals import is_faction_inactive
-from src.maps import MAPS
-from src.player_view import build_observer_snapshot
-from src.simulation import run_turn
-from src.world import create_world
-from src.world_serialization import deserialize_world, serialize_world
+from src.factions.faction_arrivals import is_faction_inactive
+from src.geography.maps import MAPS
+from src.gameplay.observer_view import build_observer_snapshot
+from src.core.simulation import run_turn
+from src.core.world import create_world
+from src.persistence.world_serialization import deserialize_world, serialize_world
 
 
 class FactionArrivalTests(unittest.TestCase):
@@ -75,14 +82,14 @@ class FactionArrivalTests(unittest.TestCase):
                 [faction["name"] for faction in build_observer_snapshot(world)["factions"]],
             )
 
-            with patch("src.simulation.choose_actions", return_value=[]):
+            with patch("src.core.simulation.choose_actions", return_value=[]):
                 run_turn(world, randomize_order=False, verbose=False)
             self.assertTrue(is_faction_inactive(world, arrival_name))
             self.assertEqual(world.regions["Colony Gate"].owner, native_name)
 
             serialized = serialize_world(world)
             world = deserialize_world(serialized)
-            with patch("src.simulation.choose_actions", return_value=[]):
+            with patch("src.core.simulation.choose_actions", return_value=[]):
                 run_turn(world, randomize_order=False, verbose=False)
 
             self.assertFalse(is_faction_inactive(world, arrival_name))

@@ -1,3 +1,10 @@
+"""Plain language:
+    Protect the behavior of the Immortal Empires Lite experiment.
+
+Technical role:
+    Exercise scenario setup and reported outcomes through regression cases.
+"""
+
 import json
 import unittest
 from pathlib import Path
@@ -13,13 +20,13 @@ from experiments.experiment_immortal_empires_lite import (
     run_one,
     validate_map_and_scenario,
 )
-from src.config import ATTACK_COST
-from src.diplomacy import get_relationship_state
-from src.faction_arrivals import (
+from src.core.config import ATTACK_COST
+from src.politics.diplomacy import get_relationship_state
+from src.factions.faction_arrivals import (
     get_active_faction_names,
     is_faction_inactive,
 )
-from src.social_forms import is_band_faction
+from src.society.social_forms import is_band_faction
 
 
 ROOT = Path(__file__).resolve().parents[1]

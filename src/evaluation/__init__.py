@@ -1,4 +1,9 @@
-"""Objective, contract-driven evaluation tools for Clashvergence."""
+"""Plain language:
+    Expose the evaluation contract to callers.
+
+Technical role:
+    Export the schema, validation and loading functions from the contract module.
+"""
 
 from src.evaluation.contract import (
     CONTRACT_SCHEMA,

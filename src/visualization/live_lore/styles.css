@@ -1,0 +1,167 @@
+/* Plain language: Arrange the running chronicle and side panels.
+ * Technical role: Style progress, recent events and faction summaries. */
+    :root {
+      color-scheme: light;
+      --paper: #f6f1e8;
+      --ink: #1f2420;
+      --muted: #687067;
+      --line: #d7c9b6;
+      --panel: #fffaf0;
+      --accent: #2f766d;
+      --accent-strong: #9a4f28;
+      --shadow: rgba(31, 36, 32, 0.08);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--paper);
+      color: var(--ink);
+      font: 15px/1.55 "Segoe UI", system-ui, sans-serif;
+    }
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 2;
+      border-bottom: 1px solid var(--line);
+      background: rgba(246, 241, 232, 0.96);
+      backdrop-filter: blur(10px);
+    }
+    .topbar {
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 16px 24px 14px;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 16px;
+      align-items: center;
+    }
+    h1 {
+      margin: 0;
+      font-size: 22px;
+      font-weight: 750;
+      letter-spacing: 0;
+    }
+    .meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 14px;
+      margin-top: 4px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+    .status {
+      min-width: 220px;
+      text-align: right;
+      color: var(--muted);
+      font-size: 13px;
+    }
+    .status strong {
+      display: block;
+      color: var(--accent);
+      font-size: 18px;
+    }
+    .progress-track {
+      height: 7px;
+      overflow: hidden;
+      background: #e8ddce;
+      border-top: 1px solid var(--line);
+    }
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--accent), var(--accent-strong));
+      transition: width 180ms ease-out;
+    }
+    main {
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 22px 24px 40px;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(300px, 380px);
+      gap: 22px;
+      align-items: start;
+    }
+    section, aside {
+      border: 1px solid var(--line);
+      background: var(--panel);
+      box-shadow: 0 10px 30px var(--shadow);
+    }
+    section {
+      padding: 22px;
+    }
+    aside {
+      position: sticky;
+      top: 96px;
+    }
+    h2 {
+      margin: 0 0 12px;
+      font-size: 15px;
+      color: var(--accent-strong);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+    pre {
+      margin: 0;
+      white-space: pre-wrap;
+      font: 15px/1.6 Georgia, "Times New Roman", serif;
+    }
+    .side-section {
+      padding: 18px;
+      border-bottom: 1px solid var(--line);
+    }
+    .side-section:last-child {
+      border-bottom: 0;
+    }
+    .event-list {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      display: grid;
+      gap: 12px;
+    }
+    .event-list li {
+      padding-left: 12px;
+      border-left: 3px solid var(--accent);
+    }
+    .event-list span {
+      display: block;
+      color: var(--muted);
+      font-size: 12px;
+      margin-bottom: 2px;
+    }
+    .faction-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+    .faction-table th,
+    .faction-table td {
+      padding: 8px 6px;
+      border-bottom: 1px solid var(--line);
+      text-align: left;
+      vertical-align: top;
+    }
+    .faction-table th {
+      color: var(--muted);
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+    .empty {
+      margin: 0;
+      color: var(--muted);
+    }
+    @media (max-width: 960px) {
+      .topbar {
+        grid-template-columns: 1fr;
+      }
+      .status {
+        min-width: 0;
+        text-align: left;
+      }
+      main {
+        grid-template-columns: 1fr;
+      }
+      aside {
+        position: static;
+      }
+    }

@@ -1,4 +1,10 @@
-"""Append-only lifecycle for reconstructable evaluation runs."""
+"""Plain language:
+    Manage the life cycle of a reproducible evaluation.
+
+Technical role:
+    Validate source provenance and maintain append-only run records, artifacts and
+    completion status.
+"""
 
 from __future__ import annotations
 

@@ -1,4 +1,11 @@
-"""Process-isolated, byte-for-byte determinism evaluation.
+"""Plain language:
+    Check whether seeded runs and resumed histories agree.
+
+Technical role:
+    Drive independent workers and compare per-turn digests, terminal state and exported
+    reports.
+
+Process-isolated, byte-for-byte determinism evaluation.
 
 This module intentionally does not assign a quality score to a simulation.
 It executes declared seeds and configurations in fresh interpreters, compares
@@ -475,9 +482,9 @@ def _worker_fresh(spec: dict[str, Any], output_dir: Path) -> None:
 
 
 def _worker_split_start(spec: dict[str, Any], output_dir: Path) -> None:
-    from src.maps import MAPS
-    from src.map_generator import is_generated_map_name
-    from src.world_serialization import serialize_world
+    from src.geography.maps import MAPS
+    from src.geography.map_generator import is_generated_map_name
+    from src.persistence.world_serialization import serialize_world
 
     world, starting_treasuries, setup_lines = _create_initial_world(spec)
     digest_records = [_capture_turn_digest(world, phase="initial")]
@@ -507,8 +514,8 @@ def _worker_split_start(spec: dict[str, Any], output_dir: Path) -> None:
 
 
 def _worker_split_resume(spec: dict[str, Any], output_dir: Path) -> None:
-    from src.maps import MAPS
-    from src.world_serialization import deserialize_world
+    from src.geography.maps import MAPS
+    from src.persistence.world_serialization import deserialize_world
 
     checkpoint = _read_json(output_dir / "checkpoint.json")
     if checkpoint.get("case_config_hash") != spec["case_config_hash"]:
@@ -542,8 +549,8 @@ def _worker_split_resume(spec: dict[str, Any], output_dir: Path) -> None:
 def _create_initial_world(
     spec: dict[str, Any],
 ) -> tuple[Any, dict[str, int], list[str]]:
-    from main import build_simulation_setup
-    from src.world import create_world
+    from src.reporting.results_report import build_simulation_setup
+    from src.core.world import create_world
 
     case = spec["case"]
     seed = str(spec["seed"])
@@ -578,7 +585,7 @@ def _advance_world(
     randomize_order: bool,
     digest_records: list[dict[str, Any]],
 ) -> None:
-    from src.simulation import run_turn
+    from src.core.simulation import run_turn
 
     for _ in range(count):
         run_turn(
@@ -590,7 +597,7 @@ def _advance_world(
 
 
 def _capture_turn_digest(world: Any, *, phase: str) -> dict[str, Any]:
-    from src.world_serialization import serialize_world
+    from src.persistence.world_serialization import serialize_world
 
     payload = serialize_world(world)
     rng_state = payload.get("rng_state")
@@ -617,7 +624,7 @@ def _write_artifacts(
     setup_lines: list[str],
     digest_records: list[dict[str, Any]],
 ) -> None:
-    from src.world_serialization import deserialize_world, serialize_world
+    from src.persistence.world_serialization import deserialize_world, serialize_world
 
     case = spec["case"]
     artifact_names = set(spec["artifact_names"])
@@ -633,7 +640,7 @@ def _write_artifacts(
     if "turn_digests.jsonl" in artifact_names:
         _write_turn_digests(output_dir / "turn_digests.jsonl", digest_records)
     if "results.txt" in artifact_names:
-        from main import build_results_report
+        from src.reporting.results_report import build_results_report
 
         results = build_results_report(
             cloned_world(),
@@ -644,11 +651,11 @@ def _write_artifacts(
         )
         _write_text(output_dir / "results.txt", results)
     if "chronicle.txt" in artifact_names:
-        from src.narrative import build_chronicle
+        from src.reporting.chronicle import build_chronicle
 
         _write_text(output_dir / "chronicle.txt", build_chronicle(cloned_world()))
     if "interpretive_narrative_input.json" in artifact_names:
-        from src.ai_interpretation import build_ai_interpretation_summary
+        from src.narrative.narrative_summary import build_ai_interpretation_summary
 
         summary = build_ai_interpretation_summary(
             cloned_world(),
@@ -657,7 +664,7 @@ def _write_artifacts(
         )
         _write_json(output_dir / "interpretive_narrative_input.json", summary)
     if "simulation_view.html" in artifact_names:
-        from src.simulation_ui import render_simulation_html
+        from src.visualization.simulation_viewer.viewer import render_simulation_html
 
         _write_text(
             output_dir / "simulation_view.html",

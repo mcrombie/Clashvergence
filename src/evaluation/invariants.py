@@ -1,4 +1,10 @@
-"""Objective conservation checks for one measured simulation turn."""
+"""Plain language:
+    Identify simulation state that violates the accounting rules.
+
+Technical role:
+    Check independent opening and closing snapshots against typed changes and contract
+    limits.
+"""
 
 from __future__ import annotations
 

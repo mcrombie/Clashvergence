@@ -1,39 +1,44 @@
+"""Plain language:
+    Protect the behavior of resource behavior.
+
+Technical role:
+    Exercise production, trade, consumption, development and resulting state through
+    regression cases.
+"""
+
 import unittest
 from unittest.mock import patch
 
-from src.actions import (
-    attack,
+from src.actions.combat import attack, get_attack_target_score_components
+from src.actions.development import (
     develop,
-    get_attack_target_score_components,
     get_developable_regions,
     get_development_target_score_components,
     get_invest_target_score_components,
     invest,
 )
-from src.simulation import _run_advance_projects_phase
+from src.actions.projects import advance_projects
 
 
 def _complete_projects(world, max_turns=4):
     for _ in range(max_turns):
-        _run_advance_projects_phase(world)
-from src.resource_economy import (
-    advance_long_run_economic_dynamics,
-    advance_region_domesticable_resources,
+        advance_projects(world)
+from src.economy.development import advance_long_run_economic_dynamics
+from src.economy.food import (
     apply_turn_food_economy,
     get_faction_food_storage_capacity,
     get_region_food_storage_capacity,
-    get_region_taxable_value,
-    update_faction_resource_economy,
 )
-from src.administration import get_region_administrative_burden
-from src.heartland import (
-    build_region_snapshot,
-    estimate_region_population_from_resource_profile,
-    handle_region_owner_change,
-)
-from src.metrics import build_turn_metrics
-from src.models import Faction, Region, RelationshipState, WorldState
-from src.resources import (
+from src.economy.production import advance_region_domesticable_resources
+from src.economy.taxation import get_region_taxable_value
+from src.economy.turn import update_faction_resource_economy
+from src.politics.administration import get_region_administrative_burden
+from src.politics.integration import handle_region_owner_change
+from src.reporting.region_history import build_region_snapshot
+from src.society.population import estimate_region_population_from_resource_profile
+from src.reporting.metrics import build_turn_metrics
+from src.core.models import Faction, Region, RelationshipState, WorldState
+from src.economy.resources import (
     CAPACITY_CONSTRUCTION,
     CAPACITY_METAL,
     PRODUCED_GOOD_CRAFTED_GOODS,
@@ -54,7 +59,7 @@ from src.resources import (
     RESOURCE_TEXTILES,
     seed_region_resource_profile,
 )
-from src.world import create_world
+from src.core.world import create_world
 
 
 class ResourceSystemTests(unittest.TestCase):
@@ -1709,7 +1714,7 @@ class ResourceSystemTests(unittest.TestCase):
         update_faction_resource_economy(world)
         baseline_income = world.factions["FactionB"].trade_income
 
-        with patch("src.actions.random.random", return_value=0.999):
+        with patch("src.actions.combat.random.random", return_value=0.999):
             succeeded = attack("FactionA", "B", world)
 
         self.assertFalse(succeeded)
@@ -1793,7 +1798,7 @@ class ResourceSystemTests(unittest.TestCase):
         baseline_copper_access = world.factions["FactionC"].resource_effective_access[RESOURCE_COPPER]
         self.assertEqual(world.regions["B"].trade_gateway_role, "sea_gateway")
 
-        with patch("src.actions.random.random", return_value=0.999):
+        with patch("src.actions.combat.random.random", return_value=0.999):
             succeeded = attack("FactionA", "B", world)
 
         self.assertFalse(succeeded)
@@ -1878,7 +1883,7 @@ class ResourceSystemTests(unittest.TestCase):
         world.regions["C"].resource_fixed_endowments[RESOURCE_COPPER] = 0.0
 
         update_faction_resource_economy(world)
-        with patch("src.actions.random.random", return_value=0.999):
+        with patch("src.actions.combat.random.random", return_value=0.999):
             attack("FactionA", "B", world)
         update_faction_resource_economy(world)
 

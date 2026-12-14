@@ -1,3 +1,11 @@
+"""Plain language:
+    Protect the behavior of conservation accounting.
+
+Technical role:
+    Exercise state snapshots, journal postings and residual detection through
+    regression cases.
+"""
+
 import random
 import unittest
 from unittest.mock import patch
@@ -14,15 +22,13 @@ from src.evaluation.audit import (
     record_treasury_transfer,
     to_milliunits,
 )
-from src.heartland import (
-    _resolve_faction_succession,
-    handle_region_owner_change,
-    resolve_unrest_events,
-    transfer_region_population,
-)
-from src.models import Faction, Region, Subfaction, WorldState
-from src.simulation import run_turn
-from src.world import create_world
+from src.politics.integration import handle_region_owner_change
+from src.politics.succession import _resolve_faction_succession
+from src.politics.unrest import resolve_unrest_events
+from src.society.population import transfer_region_population
+from src.core.models import Faction, Region, Subfaction, WorldState
+from src.core.simulation import run_turn
+from src.core.world import create_world
 
 
 def _audit_world() -> WorldState:
@@ -304,8 +310,8 @@ class ConservationAuditorTests(unittest.TestCase):
         auditor.start_turn(world, turn=23)
 
         with (
-            patch("src.heartland._get_succession_trigger_chance", return_value=1.0),
-            patch("src.heartland.random.random", return_value=0.0),
+            patch("src.politics.succession._get_succession_trigger_chance", return_value=1.0),
+            patch("src.politics.succession.random.random", return_value=0.0),
         ):
             _resolve_faction_succession(world, faction_name)
 

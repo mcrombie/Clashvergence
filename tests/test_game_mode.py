@@ -1,28 +1,32 @@
+"""Plain language:
+    Protect the behavior of interactive play.
+
+Technical role:
+    Exercise visible actions, saved sessions and the local HTTP protocol through
+    regression cases.
+"""
+
 import http.client
 import json
 import shutil
 import threading
 from pathlib import Path
 
-from src.game_server import create_game_server
-from src.interactive_driver import (
+from src.api.game_server import create_game_server
+from src.gameplay.interactive_driver import (
     InteractiveActionError,
     InteractiveRunOptions,
     create_interactive_session,
     get_legal_player_action_ids,
     submit_player_action,
 )
-from src.player_actions import apply_action_option, get_available_actions
-from src.player_view import build_player_view_model
-from src.session import (
-    RunConfig,
-    advance_one_turn,
-    create_session,
-    create_session_from_world,
-    load_session,
-)
-from src.world_serialization import serialize_world
-from src.world import create_world
+from src.gameplay.player_actions import apply_action_option, get_available_actions
+from src.gameplay.player_view import build_player_view_model
+from src.gameplay.session import advance_one_turn, create_session, create_session_from_world
+from src.gameplay.session_types import RunConfig
+from src.persistence.session_files import load_session
+from src.persistence.world_serialization import serialize_world
+from src.core.world import create_world
 
 
 def test_player_actions_are_visible_and_legal():

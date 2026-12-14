@@ -1,6 +1,13 @@
+# Plain language: Send only demo build inputs to Docker.
+# Technical role: Include nested packages, import aliases and browser resources under src.
 **
 !.dockerignore
 !Dockerfile.demo
 !requirements-demo.txt
 !src/
 !src/*.py
+!src/**/*.py
+!src/visualization/**/*.html
+!src/visualization/**/*.css
+!src/visualization/**/*.js
+**/__pycache__/

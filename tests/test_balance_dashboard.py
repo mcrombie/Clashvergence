@@ -1,3 +1,10 @@
+"""Plain language:
+    Protect the behavior of balance reporting.
+
+Technical role:
+    Exercise aggregated metrics and pressure diagnostics through regression cases.
+"""
+
 import unittest
 
 from experiments.experiment_balance_dashboard import (
@@ -8,7 +15,7 @@ from experiments.experiment_balance_dashboard import (
     build_system_activity,
     format_setting_report,
 )
-from src.models import Event, Faction, RelationshipState, ShockState, WarState, WorldState
+from src.core.models import Event, Faction, RelationshipState, ShockState, WarState, WorldState
 
 
 class BalanceDashboardObservationTests(unittest.TestCase):

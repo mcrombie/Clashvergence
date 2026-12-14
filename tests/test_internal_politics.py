@@ -1,6 +1,13 @@
+"""Plain language:
+    Protect the behavior of internal faction interests.
+
+Technical role:
+    Exercise elite support and the effects of competing blocs through regression cases.
+"""
+
 import unittest
 
-from src.internal_politics import (
+from src.politics.internal_politics import (
     BLOC_GUILDS,
     BLOC_MERCHANT_HOUSES,
     BLOC_MILITARY_ELITES,
@@ -14,11 +21,11 @@ from src.internal_politics import (
     initialize_elite_blocs,
     update_elite_blocs,
 )
-from src.metrics import build_turn_metrics
-from src.models import EliteBloc, Faction, Region, WorldState
-from src.resource_economy import update_faction_resource_economy
-from src.resources import RESOURCE_COPPER, RESOURCE_TIMBER
-from src.urban import URBAN_CRAFT_CENTER, URBAN_PORT_CITY, URBAN_TEMPLE_CITY
+from src.reporting.metrics import build_turn_metrics
+from src.core.models import EliteBloc, Faction, Region, WorldState
+from src.economy.turn import update_faction_resource_economy
+from src.economy.resources import RESOURCE_COPPER, RESOURCE_TIMBER
+from src.society.urban import URBAN_CRAFT_CENTER, URBAN_PORT_CITY, URBAN_TEMPLE_CITY
 
 
 class InternalPoliticsTests(unittest.TestCase):

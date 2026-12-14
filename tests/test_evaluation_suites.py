@@ -1,3 +1,11 @@
+"""Plain language:
+    Protect the behavior of evaluation suite execution.
+
+Technical role:
+    Exercise worker isolation, result handling and artifact publication through
+    regression cases.
+"""
+
 from copy import deepcopy
 import json
 from pathlib import Path

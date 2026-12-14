@@ -1,14 +1,24 @@
+"""Plain language:
+    Protect the behavior of place names.
+
+Technical role:
+    Exercise generated labels and their relationship to stable map keys through
+    regression cases.
+"""
+
 import unittest
 from unittest.mock import patch
 
-from src.heartland import register_ethnicity
-from src.maps import MAPS
-from src.models import LanguageProfile
-from src.actions import attack, expand, get_attackable_regions
-from src.narrative import summarize_place_name_strata
-from src.simulation_ui import _serialize_event, build_simulation_snapshots
-from src.world import create_world
-from src.region_naming import apply_region_name_layer, assign_region_founding_name
+from src.society.ethnicity import register_ethnicity
+from src.geography.maps import MAPS
+from src.core.models import LanguageProfile
+from src.actions.combat import attack, get_attackable_regions
+from src.actions.expansion import expand
+from src.reporting.chronicle import summarize_place_name_strata
+from src.visualization.simulation_viewer.event_descriptions import _serialize_event
+from src.visualization.simulation_viewer.snapshots import build_simulation_snapshots
+from src.core.world import create_world
+from src.geography.region_naming import apply_region_name_layer, assign_region_founding_name
 
 
 class RegionNamingTests(unittest.TestCase):
@@ -97,7 +107,7 @@ class RegionNamingTests(unittest.TestCase):
         target_region_name = attackable_regions[0]
         original_owner = world.regions[target_region_name].owner
 
-        with patch("src.actions.random.random", return_value=0.0):
+        with patch("src.actions.combat.random.random", return_value=0.0):
             succeeded = attack(attacker_name, target_region_name, world)
 
         self.assertTrue(succeeded)
@@ -177,7 +187,7 @@ class RegionNamingTests(unittest.TestCase):
         region.name_metadata = {}
         region.terrain_tags = []
 
-        with patch("src.region_naming._stable_random") as stable_random:
+        with patch("src.geography.region_naming._stable_random") as stable_random:
             class FixedRandom:
                 def choice(self, values):
                     return values[0]
@@ -217,7 +227,7 @@ class RegionNamingTests(unittest.TestCase):
         region.name_metadata = {}
         region.terrain_tags = []
 
-        with patch("src.region_naming._stable_random") as stable_random:
+        with patch("src.geography.region_naming._stable_random") as stable_random:
             class FixedRandom:
                 def choice(self, values):
                     return values[0]
@@ -400,7 +410,7 @@ class RegionNamingTests(unittest.TestCase):
         target_region_name = attackable_regions[0]
         old_name = world.regions[target_region_name].display_name
 
-        with patch("src.actions.random.random", return_value=0.0), patch("src.region_naming._stable_random") as stable_random:
+        with patch("src.actions.combat.random.random", return_value=0.0), patch("src.geography.region_naming._stable_random") as stable_random:
             class FixedRandom:
                 def choice(self, values):
                     return values[0]

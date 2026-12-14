@@ -1,4 +1,9 @@
-"""Frozen world construction shared by evaluation measurements."""
+"""Plain language:
+    Build the same offline world for every evaluation of a case.
+
+Technical role:
+    Register repository scenarios, apply the contract seed and disable provider naming.
+"""
 
 from __future__ import annotations
 
@@ -16,7 +21,7 @@ def register_map_file(
 ) -> dict[str, Any]:
     """Register a committed `.cmap.json` definition under its contract name."""
 
-    from src.maps import MAPS
+    from src.geography.maps import MAPS
 
     root = Path(repository_root).resolve()
     path = (root / map_file).resolve()
@@ -39,7 +44,7 @@ def create_world_for_case(
 ) -> Any:
     """Create an offline world with one explicit source of PRNG seed semantics."""
 
-    from src.world import create_world
+    from src.core.world import create_world
 
     map_name = str(case["map_name"])
     map_file = case.get("map_file")

@@ -1,3 +1,11 @@
+"""Plain language:
+    Check how often simulation systems become active across repeated runs.
+
+Technical role:
+    Collect metrics, pressure diagnostics and sampled decisions for selected maps and
+    horizons.
+"""
+
 from __future__ import annotations
 
 import argparse
@@ -12,11 +20,11 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from experiments.experiment_compare import validate_map_faction_starts, validate_maps
-from src.event_analysis import get_phase_ranges
-from src.maps import MAPS
-from src.metrics import analyze_competition_metrics
-from src.simulation import run_simulation
-from src.world import create_world
+from src.reporting.event_analysis import get_phase_ranges
+from src.geography.maps import MAPS
+from src.reporting.metrics import analyze_competition_metrics
+from src.core.simulation import run_simulation
+from src.core.world import create_world
 
 
 DEFAULT_MAPS = ["thirty_seven_region_ring"]

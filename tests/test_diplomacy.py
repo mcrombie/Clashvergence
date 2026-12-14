@@ -1,7 +1,15 @@
+"""Plain language:
+    Protect the behavior of relations between factions.
+
+Technical role:
+    Exercise diplomatic decisions, agreements and their effects through regression
+    cases.
+"""
+
 import unittest
 
-from src.actions import get_attack_target_score_components, get_attackable_regions
-from src.diplomacy import (
+from src.actions.combat import get_attack_target_score_components, get_attackable_regions
+from src.politics.diplomacy import (
     apply_tributary_flows,
     get_attack_diplomacy_modifier,
     get_faction_diplomacy_summary,
@@ -11,12 +19,12 @@ from src.diplomacy import (
     seed_rebel_origin_relationship,
     update_relationships,
 )
-from src.metrics import build_turn_metrics
-from src.models import Event, Faction, FactionIdentity, Region, RelationshipState, WarState, WorldState
-from src.player_view import build_observer_snapshot
-from src.simulation_ui import _serialize_event
-from src.visibility import establish_faction_contact, initialize_faction_visibility, refresh_faction_visibility
-from src.world import create_world
+from src.reporting.metrics import build_turn_metrics
+from src.core.models import Event, Faction, FactionIdentity, Region, RelationshipState, WarState, WorldState
+from src.gameplay.observer_view import build_observer_snapshot
+from src.visualization.simulation_viewer.event_descriptions import _serialize_event
+from src.gameplay.visibility import establish_faction_contact, initialize_faction_visibility, refresh_faction_visibility
+from src.core.world import create_world
 
 
 class DiplomacySystemTests(unittest.TestCase):

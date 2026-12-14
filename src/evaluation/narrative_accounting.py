@@ -1,4 +1,11 @@
-"""No-retry narrative generation accounting for evaluation runs.
+"""Plain language:
+    Keep a record of attempts, usage and cost in narrative evaluations.
+
+Technical role:
+    Account for individual requests and responses with explicit token prices and
+    failure handling.
+
+No-retry narrative generation accounting for evaluation runs.
 
 This module contains no OpenAI import and makes no network call by itself.  A
 caller supplies one executor, which is invoked exactly once.  Provider usage,

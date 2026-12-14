@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<!-- Plain language: Review a simulation in the alternate playback layout.
+     Technical role: Combine the display values and client resources into one HTML page. -->
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Clashvergence — {{map_title}}</title>
+<style>
+{{styles.css}}</style>
+</head>
+<body>
+
+<div id="hdr">
+  <h1>Clashvergence</h1>
+  <span class="sep">·</span>
+  <span id="map-lbl">{{map_title}}</span>
+  <span id="turn-display">Initial State</span>
+</div>
+
+<div id="main">
+  <div id="map-panel">
+    {{map_svg}}
+  </div>
+  <div id="sidebar">
+    <div class="sec-hdr">Standings</div>
+    <div id="standings"></div>
+    <div id="ev-wrap">
+      <div class="sec-hdr">Events This Turn</div>
+      <div id="ev-scroll"><div id="ev-list"></div></div>
+    </div>
+  </div>
+</div>
+
+<div id="detail">
+  <button id="det-close" onclick="closeDetail()">&#215;</button>
+  <div id="det-name"></div>
+  <div id="det-meta"></div>
+  <div id="det-stats"></div>
+  <div id="det-res"></div>
+</div>
+
+<div id="timeline">
+  <button class="tl-btn" onclick="stepTurn(-1)" title="Previous (&#8592;)">&#9664;</button>
+  <button class="tl-btn" id="btn-play" onclick="togglePlay()" title="Play/Pause (Space)">&#9654;</button>
+  <button class="tl-btn" onclick="stepTurn(1)" title="Next (&#8594;)">&#9654;&#9654;</button>
+  <input type="range" id="scrubber" min="0" max="{{turn}}" value="0" oninput="goTurn(+this.value)">
+  <span id="tl-counter">0 / {{turn}}</span>
+</div>
+
+<script>
+const WORLD = {
+  map_name: {{map_name}},
+  total_turns: {{turn}},
+  factions: {{faction_meta}},
+  factions_ordered: {{factions_ordered}},
+  region_static: {{region_static}},
+  sparklines: {{sparklines}},
+  turns: {{turns}}
+};
+
+{{playback.js}}</script>
+</body>
+</html>

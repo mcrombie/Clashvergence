@@ -1,4 +1,11 @@
-"""OpenAI Responses adapter for the separately authorized narrative profile.
+"""Plain language:
+    Connect authorized evaluation requests to the narrative provider.
+
+Technical role:
+    Build Responses API requests and adapt provider results to the evaluation executor
+    interface.
+
+OpenAI Responses adapter for the separately authorized narrative profile.
 
 Importing this module performs no network I/O. The SDK is imported and a client
 is constructed only when the injected executor is actually called, after the
@@ -63,7 +70,7 @@ def build_interpretive_narrative_request(
 ) -> NarrativeRequest:
     """Build the exact direct-profile input used by Clashvergence today."""
 
-    from src.ai_interpretation import AI_INTERPRETATION_SYSTEM_PROMPT
+    from src.narrative.prompts import AI_INTERPRETATION_SYSTEM_PROMPT
 
     provider_input = [
         {"role": "system", "content": AI_INTERPRETATION_SYSTEM_PROMPT},

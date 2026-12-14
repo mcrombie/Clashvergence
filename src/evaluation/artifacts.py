@@ -1,4 +1,10 @@
-"""Canonical artifact, repository-identity, and run-manifest helpers."""
+"""Plain language:
+    Make evaluation outputs traceable to their inputs.
+
+Technical role:
+    Calculate canonical hashes, capture repository identity and describe artifacts in
+    manifests.
+"""
 
 from __future__ import annotations
 

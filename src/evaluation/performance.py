@@ -1,4 +1,11 @@
-"""Objective performance measurements for the Clashvergence evaluation harness.
+"""Plain language:
+    Measure simulation cost and scaling.
+
+Technical role:
+    Collect turn timings and classify changes across workload sizes using the
+    contract's metrics.
+
+Objective performance measurements for the Clashvergence evaluation harness.
 
 The helpers in this module deliberately do not define a target throughput or a
 memory ceiling.  They record denominators alongside derived values and apply

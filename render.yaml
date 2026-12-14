@@ -1,3 +1,5 @@
+# Plain language: Describe the public demo service for Render.
+# Technical role: Reference Dockerfile.demo, a single instance, the health probe and external secrets.
 services:
   - type: web
     name: clashvergence-demo

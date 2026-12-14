@@ -1,4 +1,11 @@
-"""One-shot script: generate interpretive narrative from a saved input JSON.
+"""Plain language:
+    Request prose from a previously exported history.
+
+Technical role:
+    Read the saved summary and pass it to the optional narrative provider without
+    rerunning the simulation.
+
+One-shot script: generate interpretive narrative from a saved input JSON.
 
 Usage:
     python generate_narrative.py [input_json] [output_txt] [--use-rag]
@@ -7,17 +14,15 @@ Defaults:
     input_json  = reports/interpretive_narrative_input.json
     output_txt  = reports/runs/azhora_sc4_live/interpretive_narrative.txt
 """
+
 import argparse
 import json
 import os
 from pathlib import Path
 
-from src.ai_interpretation import (
-    AI_INTERPRETATION_MODEL,
-    enrich_summary_for_narrative_rag,
-    generate_ai_interpretation,
-)
-from src.narrative_rag import (
+from src.narrative.interpretation import AI_INTERPRETATION_MODEL, generate_ai_interpretation
+from src.narrative.story_seeds import enrich_summary_for_narrative_rag
+from src.narrative.style_retrieval import (
     DEFAULT_CORPUS_DIR,
     build_generation_queries,
     build_rag_index,

@@ -1,3 +1,10 @@
+"""Plain language:
+    Compare simulation outcomes across configurations.
+
+Technical role:
+    Parse experiment parameters and produce aggregate reports from repeated runs.
+"""
+
 from __future__ import annotations
 
 import argparse
@@ -10,11 +17,11 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from src.factions import get_map_starting_region_counts
-from src.maps import MAPS
-from src.metrics import analyze_competition_metrics, get_metrics_log
-from src.simulation import run_simulation
-from src.world import create_world
+from src.factions.creation import get_map_starting_region_counts
+from src.geography.maps import MAPS
+from src.reporting.metrics import analyze_competition_metrics, get_metrics_log
+from src.core.simulation import run_simulation
+from src.core.world import create_world
 
 
 DEFAULT_MAPS = sorted(MAPS)

@@ -1,26 +1,33 @@
+"""Plain language:
+    Protect the behavior of sea connections.
+
+Technical role:
+    Exercise technology requirements, movement options and project outcomes through
+    regression cases.
+"""
+
 import unittest
 
-from src.actions import (
+from src.actions.combat import get_attack_target_score_components, get_attackable_regions
+from src.actions.expansion import (
     expand,
-    get_attack_target_score_components,
-    get_attackable_regions,
     get_expand_target_score_components,
     get_expandable_regions,
 )
-from src.config import (
+from src.core.config import (
     SEAFARING_ATTACK_THRESHOLD,
     SEAFARING_CONTACT_THRESHOLD,
     SEAFARING_EXPANSION_THRESHOLD,
 )
-from src.models import Faction, Region, WorldState
-from src.simulation import _run_advance_projects_phase
-from src.technology import TECH_SEAFARING, apply_development_technology_experience
-from src.visibility import refresh_faction_visibility
+from src.core.models import Faction, Region, WorldState
+from src.actions.projects import advance_projects
+from src.society.technology import TECH_SEAFARING, apply_development_technology_experience
+from src.gameplay.visibility import refresh_faction_visibility
 
 
 def _complete_projects(world, max_turns=4):
     for _ in range(max_turns):
-        _run_advance_projects_phase(world)
+        advance_projects(world)
 
 
 def _make_maritime_world() -> WorldState:

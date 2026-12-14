@@ -1,8 +1,15 @@
+"""Plain language:
+    Protect the behavior of isolated demo runs.
+
+Technical role:
+    Exercise session limits, state changes and expiry through regression cases.
+"""
+
 import random
 import unittest
 
-from src.demo_history import HistoryRequestError
-from src.demo_sessions import (
+from src.api.demo_history import HistoryRequestError
+from src.api.demo_sessions import (
     DemoCapacityError,
     DemoLimits,
     DemoSessionManager,

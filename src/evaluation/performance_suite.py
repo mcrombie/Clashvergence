@@ -1,3 +1,9 @@
+# Plain language:
+#     Run the performance matrix in isolated processes.
+#
+# Technical role:
+#     Coordinate workload workers and aggregate timings and long-run memory measurements.
+
 """Fresh-process performance matrix and long-run memory runner."""
 
 from __future__ import annotations
@@ -362,7 +368,7 @@ def _worker(spec_path: Path, output_dir: Path) -> int:
         suite_spec_sha256 = _require_suite_spec_sha256(spec)
         from src.evaluation.performance import measure_memory_growth, measure_turns
         from src.evaluation.workloads import active_faction_count, create_world_for_case
-        from src.simulation import run_turn
+        from src.core.simulation import run_turn
 
         if os.environ.get("PYTHONHASHSEED") is None:
             raise RuntimeError("performance worker requires an explicit PYTHONHASHSEED")

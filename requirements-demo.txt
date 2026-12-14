@@ -1,2 +1,4 @@
+# Plain language: Install the public demo provider client.
+# Technical role: Pin the supported OpenAI SDK major version for the container build.
 # Dependencies for the public demo service.
 openai>=2.0.0,<3.0.0

@@ -1,0 +1,76 @@
+<!doctype html>
+<!-- Plain language: Play a saved local session through the browser.
+     Technical role: Inline the named assets in document order to produce a single standalone page. -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Clashvergence Game Mode</title>
+  <style>
+{{styles.css}}  </style>
+</head>
+<body>
+  <div class="shell">
+    <header>
+      <div>
+        <h1 id="faction-title">Clashvergence</h1>
+        <div class="subhead" id="turn-label">Loading session...</div>
+      </div>
+      <div class="status">
+        <span class="pill" id="visibility-pill">Visibility</span>
+        <span class="pill" id="run-dir-pill">Run</span>
+      </div>
+    </header>
+
+    <main>
+      <section class="map-panel" aria-label="Known map">
+        <div class="map-toolbar">
+          <button class="icon-button" id="fit-map" title="Fit known map" type="button">Fit</button>
+        </div>
+        <svg id="map" viewBox="0 0 900 900" role="img" aria-label="Known regions"></svg>
+      </section>
+      <section class="bottom-strip">
+        <div class="metric">
+          <div class="metric-label">Treasury</div>
+          <div class="metric-value" id="treasury">-</div>
+        </div>
+        <div class="metric">
+          <div class="metric-label">Regions</div>
+          <div class="metric-value" id="regions">-</div>
+        </div>
+        <div class="metric">
+          <div class="metric-label">Population</div>
+          <div class="metric-value" id="population">-</div>
+        </div>
+        <div class="metric">
+          <div class="metric-label">Doctrine</div>
+          <div class="metric-value" id="doctrine">-</div>
+        </div>
+      </section>
+    </main>
+
+    <aside>
+      <section>
+        <h2>Orders</h2>
+        <div class="action-list" id="actions"></div>
+        <button class="primary" id="submit-action" type="button">Submit Action</button>
+        <div class="error" id="error"></div>
+      </section>
+
+      <section class="detail-panel">
+        <h2>Region</h2>
+        <div class="detail-grid" id="region-detail"></div>
+      </section>
+
+      <section class="events">
+        <h2>Visible Events</h2>
+        <div class="event-list" id="events"></div>
+      </section>
+    </aside>
+  </div>
+
+  <script>
+{{session.js}}
+{{panels.js}}  </script>
+</body>
+</html>

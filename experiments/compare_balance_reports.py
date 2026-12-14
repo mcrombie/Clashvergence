@@ -1,3 +1,10 @@
+"""Plain language:
+    Compare two recorded balance dashboards.
+
+Technical role:
+    Read saved reports and summarize changes between the baseline and comparison runs.
+"""
+
 from __future__ import annotations
 
 import argparse

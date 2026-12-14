@@ -1,3 +1,11 @@
+"""Plain language:
+    Protect the behavior of reproducible simulation output.
+
+Technical role:
+    Exercise comparisons between fresh and resumed evaluation runs through regression
+    cases.
+"""
+
 from __future__ import annotations
 
 import json
@@ -11,9 +19,9 @@ from src.evaluation.determinism import (
     _compare_artifact,
     run_determinism_suite,
 )
-from src.metrics import analyze_competition_metrics
-from src.world import create_world
-from src.world_serialization import deserialize_world, serialize_world
+from src.reporting.metrics import analyze_competition_metrics
+from src.core.world import create_world
+from src.persistence.world_serialization import deserialize_world, serialize_world
 
 
 def test_create_world_seed_controls_global_simulation_rng():

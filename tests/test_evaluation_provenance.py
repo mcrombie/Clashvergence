@@ -1,3 +1,10 @@
+"""Plain language:
+    Protect the behavior of evaluation source identity.
+
+Technical role:
+    Exercise repository state and checks on committed inputs through regression cases.
+"""
+
 from copy import deepcopy
 import json
 from pathlib import Path

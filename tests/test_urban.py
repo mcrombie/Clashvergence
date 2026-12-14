@@ -1,11 +1,18 @@
+"""Plain language:
+    Protect the behavior of towns and cities.
+
+Technical role:
+    Exercise specialization and the resulting urban effects through regression cases.
+"""
+
 import unittest
 
-from src.metrics import build_turn_metrics
-from src.models import Faction, Region, WorldState
-from src.administration import get_region_administrative_support
-from src.resource_economy import update_faction_resource_economy
-from src.resources import RESOURCE_COPPER, RESOURCE_STONE, RESOURCE_TIMBER
-from src.urban import (
+from src.reporting.metrics import build_turn_metrics
+from src.core.models import Faction, Region, WorldState
+from src.politics.administration import get_region_administrative_support
+from src.economy.turn import update_faction_resource_economy
+from src.economy.resources import RESOURCE_COPPER, RESOURCE_STONE, RESOURCE_TIMBER
+from src.society.urban import (
     URBAN_CAPITAL,
     URBAN_CRAFT_CENTER,
     URBAN_FRONTIER_FORT,

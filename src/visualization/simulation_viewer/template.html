@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<!-- Plain language: Inspect a completed simulation one year at a time.
+     Technical role: Inline the named assets in document order to produce a single standalone page. -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{map_title}} Simulation Viewer</title>
+  <style>
+{{styles.css}}  </style>
+</head>
+<body>
+  <div class="page">
+    <section class="layout">
+      <div class="panel">
+        <span class="eyebrow">Simulation Viewer</span>
+        <h1>Clashvergence</h1>
+        <div class="hero-meta">
+          <div class="hero-subpanel">
+            <p class="settings-label">Overview</p>
+            <p class="overview-copy">This simulation is meant to replicate the way human nations clash and converge across time and space, with geography, expansion pressure, and strategic tradeoffs shaping how power rises, collides, and settles.</p>
+          </div>
+          <div class="hero-subpanel settings-block">
+            <p class="settings-label">Simulation Settings</p>
+            <div class="settings-list">
+              <div class="setting-row">
+                <div class="setting-label">Map</div>
+                <div class="setting-value">{{map_label}}</div>
+              </div>
+              <div class="setting-row">
+                <div class="setting-label">Turns</div>
+                <div class="setting-value">{{turn}}</div>
+              </div>
+              <div class="setting-row">
+                <div class="setting-label">Regions</div>
+                <div class="setting-value">{{regions}}</div>
+              </div>
+              <div class="setting-row">
+                <div class="setting-label">Factions</div>
+                <div class="setting-value">{{factions}}</div>
+              </div>
+              <div class="setting-row">
+                <div class="setting-label">Events</div>
+                <div class="setting-value">{{events}}</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <h2 class="section-title">Map Playback</h2>
+        <div class="playback-section-tabs" id="playback-tabs"></div>
+        <div class="controls">
+          <div class="transport">
+            <button type="button" id="play-toggle">Play</button>
+            <button type="button" class="secondary" id="prev-turn">Prev</button>
+            <button type="button" class="secondary" id="next-turn">Next</button>
+            <div class="turn-readout" id="turn-readout">Turn 0 of 0</div>
+          </div>
+          <div class="toggle-row">
+            <div class="view-toggle" id="view-toggle"></div>
+            <div class="view-toggle" id="terrain-toggle"></div>
+          </div>
+          <input id="turn-slider" type="range" min="0" max="0" value="0">
+        </div>
+        <div class="playback-tab-panel" id="map-playback-panel">
+        <div class="playback-layout">
+          <div class="map-stage">
+            <div class="map-shell">
+              <svg id="simulation-map" viewBox="0 0 900 900" role="img" aria-label="Simulation map">
+                <g id="atlas-background-layer" class="map-layer"></g>
+                <g id="atlas-layer" class="map-layer"></g>
+                <g id="atlas-trade-layer" class="map-layer trade-layer hidden"></g>
+                <g id="atlas-symbol-layer" class="map-layer"></g>
+                <g id="atlas-label-layer" class="map-layer"></g>
+                <g id="atlas-polity-label-layer" class="map-layer hidden"></g>
+                <g id="atlas-terrain-layer" class="map-layer hidden"></g>
+                <g id="graph-layer" class="map-layer">
+                  <g id="edge-layer"></g>
+                  <g id="trade-layer" class="trade-layer"></g>
+                  <g id="region-layer"></g>
+                  <g id="label-layer"></g>
+                  <g id="terrain-layer" class="map-layer hidden"></g>
+                </g>
+              </svg>
+            </div>
+            <div class="legend" id="legend"></div>
+            <div class="terrain-legend" id="terrain-legend"></div>
+          </div>
+          <aside class="side-rail">
+            <section class="side-section">
+              <h3 class="side-title">Current Turn</h3>
+              <div class="summary-stack">
+                <article class="summary-card" id="turn-context"></article>
+                <div class="list scroll-panel" id="turn-events"></div>
+              </div>
+            </section>
+          </aside>
+        </div>
+        </div>
+        <div class="playback-tab-panel hidden" id="region-playback-panel">
+          <div class="region-focus-layout" id="selected-region-view"></div>
+        </div>
+        <div class="playback-tab-panel hidden" id="faction-playback-panel">
+          <div class="region-focus-layout" id="selected-faction-view"></div>
+        </div>
+        <div class="playback-tab-panel hidden" id="doctrine-timeline">
+          <div class="section-header">
+            <h3 class="section-title">Doctrine Timeline</h3>
+            <div class="timeline-controls" id="doctrine-timeline-controls"></div>
+          </div>
+          <div class="summary-grid" id="doctrine-panel"></div>
+        </div>
+        <div class="standings-bar" id="standings"></div>
+      </div>
+
+      <div class="panel panel-hidden" id="run-summary-panel">
+        <h2 class="section-title">Run Summary</h2>
+        <div class="summary-stack" id="run-summary"></div>
+      </div>
+
+    </section>
+  </div>
+
+  <script>
+    const data = {{payload}};
+    const unclaimedColor = {{unclaimed_color}};
+{{viewer.js}}
+{{map_colors.js}}
+{{formatting.js}}
+{{portraits.js}}
+{{selection.js}}
+{{overlays.js}}
+{{tabs.js}}
+{{map.js}}
+{{run_summary.js}}
+{{region_panel.js}}
+{{faction_panel.js}}
+{{timeline.js}}  </script>
+</body>
+</html>

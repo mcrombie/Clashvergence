@@ -1,4 +1,10 @@
-"""Convert a saved world_state.json to sim_world.json (SimWorldState format for the web viewer).
+"""Plain language:
+    Publish a saved world for the external map viewer.
+
+Technical role:
+    Transform world_state.json into the smaller SimWorldState JSON representation.
+
+Convert a saved world_state.json to sim_world.json (SimWorldState format for the web viewer).
 
 Usage:
     python export_sim_world.py [world_state.json] [sim_world.json]
@@ -7,12 +13,13 @@ Defaults:
     world_state.json = reports/runs/azhora_sc4_live/world_state.json
     sim_world.json   = reports/runs/azhora_sc4_live/sim_world.json
 """
+
 import json
 import sys
 from pathlib import Path
 
-from src.world_serialization import deserialize_world
-from src.player_view import build_world_builder_snapshot
+from src.persistence.world_serialization import deserialize_world
+from src.api.world_builder_view import build_world_builder_snapshot
 
 INPUT_DEFAULT  = Path("reports/runs/azhora_sc4_live/world_state.json")
 OUTPUT_DEFAULT = Path("reports/runs/azhora_sc4_live/sim_world.json")

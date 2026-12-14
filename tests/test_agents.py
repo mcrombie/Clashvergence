@@ -1,11 +1,19 @@
+"""Plain language:
+    Protect the behavior of faction decisions.
+
+Technical role:
+    Exercise target scores, action selection and action tracks through regression
+    cases.
+"""
+
 import unittest
 
-from src.actions import get_expand_target_score_components
-from src.agents import choose_action, choose_actions, evaluate_action_diagnostics, get_available_tracks
-from src.doctrine import HOMELAND_IMPRINT_WEIGHT, compute_faction_doctrine_profile
-from src.models import Faction, Region, WorldState
-from src.resource_economy import update_faction_resource_economy
-from src.resources import CAPACITY_FOOD_SECURITY, RESOURCE_GRAIN, seed_region_resource_profile
+from src.actions.expansion import get_expand_target_score_components
+from src.factions.action_selection import choose_action, choose_actions, evaluate_action_diagnostics, get_available_tracks
+from src.factions.doctrine import HOMELAND_IMPRINT_WEIGHT, compute_faction_doctrine_profile
+from src.core.models import Faction, Region, WorldState
+from src.economy.turn import update_faction_resource_economy
+from src.economy.resources import CAPACITY_FOOD_SECURITY, RESOURCE_GRAIN, seed_region_resource_profile
 
 
 def _seed_resources(world):

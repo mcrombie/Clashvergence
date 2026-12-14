@@ -1,0 +1,52 @@
+<!doctype html>
+<!-- Plain language: Read the current chronicle while a simulation runs.
+     Technical role: Combine the display values and client resources into one HTML page. -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  {{refresh_meta}}
+  <title>Clashvergence Live Lore</title>
+  <style>
+{{styles.css}}  </style>
+</head>
+<body data-status="{{status}}">
+  <header>
+    <div class="topbar">
+      <div>
+        <h1>{{map_name}}</h1>
+        <div class="meta">
+          <span>{{turn_label}}</span>
+          <span>{{completed_turns}}/{{total_turns}} turns</span>
+          <span>{{region_count}} regions</span>
+          <span>{{faction_count}} factions</span>
+        </div>
+      </div>
+      <div class="status">
+        <strong>{{status_label}}</strong>
+        {{progress}}% complete
+      </div>
+    </div>
+    {{progress_bar}}
+  </header>
+  <main>
+    <section>
+      <h2>Chronicle</h2>
+      <pre>{{chronicle}}</pre>
+    </section>
+    <aside>
+      <div class="side-section">
+        <h2>Recent Events</h2>
+        {{recent_events}}
+      </div>
+      <div class="side-section">
+        <h2>Factions</h2>
+        {{factions}}
+      </div>
+    </aside>
+  </main>
+  <script id="live-lore-state" type="application/json">{{state_json}}</script>
+  <script>
+{{reading_position.js}}  </script>
+</body>
+</html>

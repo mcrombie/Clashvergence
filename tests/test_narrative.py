@@ -1,7 +1,15 @@
+"""Plain language:
+    Protect the behavior of the generated chronicle.
+
+Technical role:
+    Exercise history summaries derived from simulation events and standings through
+    regression cases.
+"""
+
 import unittest
 
-from src.models import Event, Faction, FactionIdentity, Region, WorldState
-from src.narrative import (
+from src.core.models import Event, Faction, FactionIdentity, Region, WorldState
+from src.reporting.chronicle import (
     build_chronicle,
     summarize_final_standings,
     summarize_phases,

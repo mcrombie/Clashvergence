@@ -1,4 +1,11 @@
-"""Frozen evaluation-contract loading and validation.
+"""Plain language:
+    Define what counts as a valid evaluation configuration.
+
+Technical role:
+    Load, validate and materialize the versioned JSON contract without modifying the
+    frozen source.
+
+Frozen evaluation-contract loading and validation.
 
 The committed contract defines measurement semantics.  A run materializes that
 contract with the producing repository identity; measurement outcomes never

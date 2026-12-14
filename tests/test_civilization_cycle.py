@@ -1,7 +1,14 @@
+"""Plain language:
+    Protect the behavior of civilization changes.
+
+Technical role:
+    Exercise phase transitions and faction effects through regression cases.
+"""
+
 import unittest
 from unittest.mock import patch
 
-from src.civilization_cycle import (
+from src.politics.civilization_cycle import (
     PHASE_COMMERCE,
     PHASE_CONQUESTS,
     PHASE_DECLINE,
@@ -10,10 +17,11 @@ from src.civilization_cycle import (
     initialize_rebel_civilization_cycle,
     update_civilization_cycle,
 )
-from src.metrics import build_turn_metrics
-from src.models import Faction, WorldState
-from src.simulation_ui import build_simulation_view_model, render_simulation_html
-from src.world import create_world
+from src.reporting.metrics import build_turn_metrics
+from src.core.models import Faction, WorldState
+from src.visualization.simulation_viewer.view_model import build_simulation_view_model
+from src.visualization.simulation_viewer.viewer import render_simulation_html
+from src.core.world import create_world
 
 
 class CivilizationCycleTests(unittest.TestCase):
@@ -46,7 +54,7 @@ class CivilizationCycleTests(unittest.TestCase):
         )
         world = WorldState(regions={}, factions={faction.name: faction}, turn=12)
 
-        with patch("src.civilization_cycle.random.random", return_value=0.0):
+        with patch("src.politics.civilization_cycle.random.random", return_value=0.0):
             update_civilization_cycle(world)
 
         self.assertEqual(faction.civilizational_phase, PHASE_CONQUESTS)
@@ -66,7 +74,7 @@ class CivilizationCycleTests(unittest.TestCase):
         )
         world = WorldState(regions={}, factions={faction.name: faction}, turn=200)
 
-        with patch("src.civilization_cycle.random.random", return_value=0.0):
+        with patch("src.politics.civilization_cycle.random.random", return_value=0.0):
             update_civilization_cycle(world)
 
         self.assertEqual(faction.civilizational_phase, PHASE_COMMERCE)
@@ -88,7 +96,7 @@ class CivilizationCycleTests(unittest.TestCase):
         )
         world = WorldState(regions={}, factions={faction.name: faction}, turn=88)
 
-        with patch("src.civilization_cycle.random.random", return_value=0.0):
+        with patch("src.politics.civilization_cycle.random.random", return_value=0.0):
             update_civilization_cycle(world)
 
         self.assertEqual(faction.civilizational_phase, PHASE_CONQUESTS)

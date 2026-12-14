@@ -1,8 +1,16 @@
+"""Plain language:
+    Protect the behavior of faction history requests.
+
+Technical role:
+    Exercise selection of relevant facts and history constraints through regression
+    cases.
+"""
+
 import os
 import unittest
 from unittest.mock import patch
 
-from src.demo_history import (
+from src.api.demo_history import (
     HISTORY_LENGTHS,
     HistoryUnavailableError,
     _select_annual_facts,

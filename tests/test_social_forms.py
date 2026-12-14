@@ -1,12 +1,21 @@
+"""Plain language:
+    Protect the behavior of mobile and settled societies.
+
+Technical role:
+    Exercise changes in social form and their consequences through regression cases.
+"""
+
 import unittest
 
-from src.actions import attack, expand, get_attackable_regions, get_expandable_regions
-from src.config import BAND_STARTING_POPULATION, BAND_TRIBALIZATION_MIN_POPULATION
-from src.integration import handle_region_owner_change
-from src.metrics import build_turn_metrics
-from src.player_view import build_observer_snapshot
-from src.simulation_ui import build_simulation_view_model, render_simulation_html
-from src.social_forms import (
+from src.actions.combat import attack, get_attackable_regions
+from src.actions.expansion import expand, get_expandable_regions
+from src.core.config import BAND_STARTING_POPULATION, BAND_TRIBALIZATION_MIN_POPULATION
+from src.politics.integration import handle_region_owner_change
+from src.reporting.metrics import build_turn_metrics
+from src.gameplay.observer_view import build_observer_snapshot
+from src.visualization.simulation_viewer.view_model import build_simulation_view_model
+from src.visualization.simulation_viewer.viewer import render_simulation_html
+from src.society.social_forms import (
     BAND_HOMELAND_MIN_ROAMING_TURNS,
     BAND_MIGRATION_COST,
     get_band_camp_region_name,
@@ -14,7 +23,7 @@ from src.social_forms import (
     update_nomadic_social_forms,
     _unique_nomadic_splinter_band_name,
 )
-from src.world import create_world
+from src.core.world import create_world
 
 
 def _owned_region_names(world, faction_name):

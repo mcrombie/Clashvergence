@@ -1,8 +1,16 @@
+"""Plain language:
+    Protect the behavior of regional and political changes.
+
+Technical role:
+    Exercise interactions between population, unrest, integration and succession
+    through regression cases.
+"""
+
 from copy import deepcopy
 import unittest
 from unittest.mock import patch
 
-from src.config import (
+from src.core.config import (
     BAND_STARTING_POPULATION,
     MIN_TREASURY_CONCENTRATION,
     REBEL_FULL_INDEPENDENCE_THRESHOLD,
@@ -13,70 +21,77 @@ from src.config import (
     UNREST_SECESSION_CRISIS_TURNS,
     UNREST_SECESSION_THRESHOLD,
 )
-from src.actions import (
-    attack,
-    expand,
-    get_attack_target_score_components,
-    get_treasury_concentration_multiplier,
-)
-from src.region_state import (
+from src.actions.combat import attack, get_attack_target_score_components
+from src.actions.expansion import expand
+from src.actions.rankings import get_treasury_concentration_multiplier
+from src.core.region_state import (
     CORE_INTEGRATION_SCORE,
     get_region_attack_projection_modifier,
     get_region_core_status,
 )
-from src.resource_economy import (
+from src.economy.taxation import (
     get_region_effective_income,
     get_region_maintenance_cost,
 )
-from src.heartland import (
-    REBEL_CONFLICT_CIVIL_WAR,
-    REBEL_CONFLICT_SECESSION,
-    apply_language_contact_borrowing,
-    apply_unrest_secession,
-    create_rebel_faction,
-    estimate_region_population,
+from src.politics.administration import refresh_administrative_state
+from src.politics.dynasties import (
     evolve_faction_succession_politics,
-    faction_has_ethnic_claim,
-    get_regime_agitation_sponsor_factor,
-    get_regime_agitation_sponsor_mode,
-    get_region_dominant_religion,
-    get_region_external_regime_agitation_modifier,
-    get_region_external_regime_agitators,
     initialize_dynastic_politics,
     initialize_faction_succession_state,
-    initialize_religious_legitimacy,
+)
+from src.politics.integration import update_region_integration
+from src.politics.polities import REBEL_CONFLICT_CIVIL_WAR, REBEL_CONFLICT_SECESSION
+from src.politics.rebellion import (
+    create_rebel_faction,
+    get_rebel_reclaim_bonus,
+    update_rebel_faction_status,
+)
+from src.politics.succession import resolve_dynastic_succession
+from src.politics.unrest import (
+    apply_unrest_secession,
+    get_region_unrest_pressure,
+    resolve_unrest_events,
+)
+from src.society.ethnicity import (
+    faction_has_ethnic_claim,
     get_faction_ethnic_claims,
-    get_next_polity_tier,
+    get_regime_agitation_sponsor_factor,
+    get_regime_agitation_sponsor_mode,
     get_region_dominant_ethnicity,
     get_region_ethnic_claimants,
     get_region_ethnic_integration_multiplier,
-    get_region_population_pressure,
-    get_rebel_reclaim_bonus,
+    get_region_external_regime_agitation_modifier,
+    get_region_external_regime_agitators,
     get_region_ruling_ethnic_affinity,
-    get_region_settlement_level,
-    get_region_unrest_pressure,
-    resolve_dynastic_succession,
-    resolve_population_migration,
-    resolve_unrest_events,
     register_ethnicity,
-    register_religion,
-    refresh_administrative_state,
     seed_region_ethnicity,
-    seed_region_religion,
-    transfer_region_population,
-    update_religious_legitimacy,
-    update_region_populations,
-    update_rebel_faction_status,
-    update_faction_polity_tiers,
-    update_region_integration,
 )
-from src.faction_naming import extract_culture_root, get_culture_name_signature
-from src.metrics import build_turn_metrics
-from src.models import Faction, FactionIdentity, LanguageProfile, Region, RelationshipState, WorldState
-from src.simulation_ui import build_simulation_snapshots, build_simulation_view_model
-from src.simulation import get_faction_economy_snapshot
-from src.technology import TECH_SEAFARING
-from src.world import create_world
+from src.society.language import apply_language_contact_borrowing
+from src.society.migration import resolve_population_migration
+from src.society.population import (
+    estimate_region_population,
+    get_next_polity_tier,
+    get_region_population_pressure,
+    get_region_settlement_level,
+    transfer_region_population,
+    update_faction_polity_tiers,
+    update_region_populations,
+)
+from src.society.religion import (
+    get_region_dominant_religion,
+    initialize_religious_legitimacy,
+    register_religion,
+    seed_region_religion,
+    update_religious_legitimacy,
+)
+from src.factions.faction_naming import extract_culture_root, get_culture_name_signature
+from src.reporting.metrics import build_turn_metrics
+from src.core.models import Faction, FactionIdentity, LanguageProfile, Region, RelationshipState, WorldState
+from src.visualization.simulation_viewer.snapshots import build_simulation_snapshots
+from src.visualization.simulation_viewer.view_model import build_simulation_view_model
+from src.economy.treasury import get_faction_economy_snapshot
+from src.society.technology import TECH_SEAFARING
+from src.core.world import create_world
 
 
 class HeartlandSystemTests(unittest.TestCase):
@@ -238,7 +253,7 @@ class HeartlandSystemTests(unittest.TestCase):
         target_region.core_status = "core"
         target_region.ownership_turns = 3
 
-        with patch("src.actions.random.random", return_value=0.0):
+        with patch("src.actions.combat.random.random", return_value=0.0):
             succeeded = attack(attacker_name, target_region_name, world)
 
         self.assertTrue(succeeded)
@@ -599,7 +614,7 @@ class HeartlandSystemTests(unittest.TestCase):
         faction.succession.claimant_pressure = 0.0
         faction.treasury = 8
 
-        with patch("src.heartland.random.random", return_value=0.0):
+        with patch("src.politics.succession.random.random", return_value=0.0):
             resolve_dynastic_succession(world)
 
         self.assertNotEqual(faction.succession.ruler_name, old_ruler)
@@ -631,7 +646,7 @@ class HeartlandSystemTests(unittest.TestCase):
         faction.succession.claimant_pressure = 0.7
         faction.treasury = 10
 
-        with patch("src.heartland.random.random", return_value=0.0):
+        with patch("src.politics.succession.random.random", return_value=0.0):
             resolve_dynastic_succession(world)
 
         claimant_factions = [
@@ -721,8 +736,8 @@ class HeartlandSystemTests(unittest.TestCase):
         republic_faction.identity.culture_name = "RepublicFaction"
         republic_faction.identity.set_government_structure("state", "republic")
 
-        with patch("src.heartland.random.uniform", side_effect=lambda a, b: (a + b) / 2), patch(
-            "src.heartland.random.randint",
+        with patch("src.politics.succession.random.uniform", side_effect=lambda a, b: (a + b) / 2), patch(
+            "src.politics.succession.random.randint",
             side_effect=lambda a, b: (a + b) // 2,
         ):
             initialize_faction_succession_state(band_faction)
@@ -863,7 +878,7 @@ class HeartlandSystemTests(unittest.TestCase):
             return {"owned_regions": 0, "population": 0}
 
         with patch(
-            "src.heartland.get_faction_settlement_profile",
+            "src.society.population.get_faction_settlement_profile",
             side_effect=settlement_profile,
         ):
             update_faction_polity_tiers(world)
@@ -888,7 +903,7 @@ class HeartlandSystemTests(unittest.TestCase):
         faction.succession.claimant_pressure = 0.85
         old_dynasty = faction.succession.dynasty_name
 
-        with patch("src.heartland.random.random", side_effect=[0.0, 0.0]):
+        with patch("src.politics.succession.random.random", side_effect=[0.0, 0.0]):
             resolve_dynastic_succession(world)
 
         self.assertEqual(faction.succession.regency_turns, 0)
@@ -1094,9 +1109,9 @@ class HeartlandSystemTests(unittest.TestCase):
         )
         winter_world = deepcopy(spring_world)
 
-        with patch("src.heartland.get_annual_dominant_season", return_value="Spring"):
+        with patch("src.society.migration.get_annual_dominant_season", return_value="Spring"):
             resolve_population_migration(spring_world)
-        with patch("src.heartland.get_annual_dominant_season", return_value="Winter"):
+        with patch("src.society.migration.get_annual_dominant_season", return_value="Winter"):
             resolve_population_migration(winter_world)
 
         self.assertGreater(
@@ -1551,7 +1566,7 @@ class HeartlandSystemTests(unittest.TestCase):
         highland_region.terrain_tags = ["highland", "forest"]
         plain_region.terrain_tags = ["plains"]
 
-        with patch("src.heartland.get_annual_dominant_season", return_value="Winter"):
+        with patch("src.politics.unrest.get_annual_dominant_season", return_value="Winter"):
             self.assertGreater(
                 get_region_unrest_pressure(highland_region, world),
                 get_region_unrest_pressure(plain_region, world),
@@ -2605,7 +2620,7 @@ class HeartlandSystemTests(unittest.TestCase):
         before = target_region.population
         world.factions[attacker_name].treasury = 10
 
-        with patch("src.actions.random.random", return_value=0.0):
+        with patch("src.actions.combat.random.random", return_value=0.0):
             attack(attacker_name, "B", world)
 
         self.assertLess(target_region.population, before)

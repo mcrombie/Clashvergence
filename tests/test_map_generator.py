@@ -1,11 +1,18 @@
+"""Plain language:
+    Protect the behavior of generated worlds.
+
+Technical role:
+    Exercise seeded geometry, configuration and map validity through regression cases.
+"""
+
 import unittest
 
-from src.climate import normalize_climate
-from src.factions import validate_map_factions
-from src.map_generator import build_generated_map_definition, build_generation_config
-from src.map_visualization import build_map_layout
-from src.maps import MAPS
-from src.world import create_world
+from src.geography.climate import normalize_climate
+from src.factions.creation import validate_map_factions
+from src.geography.map_generator import build_generated_map_definition, build_generation_config
+from src.visualization.map_visualization import build_map_layout
+from src.geography.maps import MAPS
+from src.core.world import create_world
 
 
 class DynamicMapGeneratorTests(unittest.TestCase):

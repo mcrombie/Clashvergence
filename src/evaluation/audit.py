@@ -1,4 +1,10 @@
-"""Streaming audit journal used by the conservation evaluation harness.
+"""Plain language:
+    Account for every measured change during a conservation run.
+
+Technical role:
+    Attach an active auditor to a turn and record typed postings from domain mutations.
+
+Streaming audit journal used by the conservation evaluation harness.
 
 The simulation owns the mutations; this module only observes them.  Core mutation
 sites call the module-level ``record_*`` functions, which are no-ops unless a

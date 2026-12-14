@@ -1,3 +1,11 @@
+"""Plain language:
+    Protect the behavior of narrative evaluation costs.
+
+Technical role:
+    Exercise usage accounting, failures and attempts with controlled inputs through
+    regression cases.
+"""
+
 from contextlib import contextmanager
 from decimal import Decimal
 import hashlib

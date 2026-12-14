@@ -1,4 +1,9 @@
-"""Suite runner for one-attempt interpretive-narrative API accounting."""
+"""Plain language:
+    Measure narrative requests under the evaluation contract.
+
+Technical role:
+    Run the one-attempt profile and record outcomes through the accounting layer.
+"""
 
 from __future__ import annotations
 

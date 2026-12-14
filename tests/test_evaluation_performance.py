@@ -1,3 +1,11 @@
+"""Plain language:
+    Protect the behavior of performance measurement.
+
+Technical role:
+    Exercise timing and scaling calculations against reference cases through regression
+    cases.
+"""
+
 import unittest
 
 from src.evaluation.performance import (

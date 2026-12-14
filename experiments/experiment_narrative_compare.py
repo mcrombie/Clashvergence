@@ -1,3 +1,10 @@
+"""Plain language:
+    Compare the histories produced by different simulation settings.
+
+Technical role:
+    Collect doctrine and narrative summaries and format them for side-by-side review.
+"""
+
 from __future__ import annotations
 
 import argparse
@@ -10,10 +17,10 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from experiments.experiment_compare import validate_map_faction_starts, validate_maps
-from src.maps import MAPS
-from src.narrative import build_chronicle
-from src.simulation import run_simulation
-from src.world import create_world
+from src.geography.maps import MAPS
+from src.reporting.chronicle import build_chronicle
+from src.core.simulation import run_simulation
+from src.core.world import create_world
 
 
 DEFAULT_MAPS = sorted(MAPS)
