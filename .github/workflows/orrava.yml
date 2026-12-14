@@ -1,0 +1,85 @@
+name: Orrava hourly turn
+on:
+  schedule:
+    # The :37 and :52 checks cover delayed or missed :17 starts.
+    - cron: '17,37,52 * * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/orrava.yml'
+      - 'src/live/**'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: orrava-live
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      PYTHONHASHSEED: '0'
+      PYTHONDONTWRITEBYTECODE: '1'
+      CLASHVERGENCE_ENABLE_AI_INTERPRETATION: '0'
+      OPENAI_API_KEY: ''
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: orrava-live
+          path: editions
+      - name: Check the last published slot
+        id: gate
+        run: |
+          python3 - <<'PY'
+          import json, os, re, time
+          from pathlib import Path
+          last = json.loads(Path("editions/latest.json").read_bytes())
+          state = json.loads(Path("editions/recovery.json").read_bytes())["state"]
+          if not re.fullmatch("[0-9a-f]{64}", state):
+              raise ValueError("Invalid state hash")
+          print(f"Last published year {last['year']}, next slot {last['next']}")
+          if time.time() >= last["next"]:
+              with open(os.environ["GITHUB_OUTPUT"], "a") as out:
+                  print(f"key={state}", file=out)
+          PY
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        if: steps.gate.outputs.key != ''
+        with:
+          python-version: '3.14'
+      - name: Restore optional save
+        if: steps.gate.outputs.key != ''
+        continue-on-error: true
+        uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25 # v5
+        with:
+          path: turn.xz
+          key: orrava-v1-${{ steps.gate.outputs.key }}
+      - name: Simulate one due turn and validate the save
+        if: steps.gate.outputs.key != ''
+        id: turn
+        run: python -m src.live.orrava editions --cache turn.xz
+      - name: Store optional save for the next hour
+        if: steps.turn.outputs.year != ''
+        continue-on-error: true
+        uses: actions/cache/save@caa296126883cff596d87d8935842f9db880ef25 # v5
+        with:
+          path: turn.xz
+          key: orrava-v1-${{ steps.turn.outputs.key }}
+      - name: Publish save and edition together
+        if: steps.turn.outputs.year != ''
+        working-directory: editions
+        env:
+          YEAR: ${{ steps.turn.outputs.year }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- latest.json recovery.json anchor.xz "years/$YEAR.json"
+          git commit -m "Orrava year $YEAR"
+          git push origin HEAD:refs/heads/orrava-live
