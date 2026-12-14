@@ -2,6 +2,8 @@
 
 Clashvergence simulates how societies grow, compete and fragment. Each run produces an inspectable history of regions and factions, including migration, trade, political change and environmental shocks. The prototype favors historical simulation over competitive balance. One turn currently represents one year.
 
+[Watch Orrava live](https://www.mcrombie.com/projects/orrava) as seventeen bands explore six continents. The [hourly publisher](docs/guides/orrava.md) advances the same world for all visitors.
+
 ## Run a history
 
 Use Python 3.14 from the repository root. The core simulation uses the standard library. In PowerShell, these settings keep both optional provider features off, including when local credentials are present.

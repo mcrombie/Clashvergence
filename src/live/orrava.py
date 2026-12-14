@@ -118,7 +118,7 @@ def edition(world, previous, slot, published, map_hash, revision):
 
 
 def recover(folder, cache, ledger):
-    if cache.is_file():
+    if cache is not None and cache.is_file():
         try:
             data = lzma.decompress(cache.read_bytes())
             if digest(data) == ledger["state"]:
@@ -138,12 +138,46 @@ def recover(folder, cache, ledger):
     return world
 
 
+def read_publication(folder, map_hash):
+    previous = read(folder / "latest.json")
+    ledger = read(folder / "recovery.json")
+    check(previous["format"] == 1 and slot_at(previous["slot"]) == previous["slot"],
+          "Unsupported edition or clock")
+    check(previous["season"] == SEASON and previous["map"] == map_hash,
+          "This save belongs to another world")
+    check(ledger["year"] == previous["year"] and previous["slot"] + INTERVAL == previous["next"],
+          "Save and publication disagree")
+    check(read(folder / "years" / f"{previous['year']}.json") == previous,
+          "Archive and latest edition disagree")
+    return previous, ledger
+
+
+def restore_publication(folder, cache, ledger, previous, map_name):
+    world = recover(folder, cache, ledger)
+    check(world.turn == previous["year"] and world.map_name == map_name,
+          "Wrong world or checkpoint year")
+    check(observation(world) == (previous["regions"], previous["names"]),
+          "Save does not reproduce the last edition")
+    return world
+
+
+def map_digest(path):
+    return digest(path.read_bytes().replace(b"\r\n", b"\n"))
+
+
+def verify(folder, map_path=MAP):
+    """Check recovery from the public branch alone without ever drawing a new turn."""
+    map_name, _ = register_map_file(str(map_path))
+    page, ledger = read_publication(folder, map_digest(map_path))
+    return restore_publication(folder, None, ledger, page, map_name).turn
+
+
 def publish(folder, cache, *, now=None, found=False, map_path=MAP):
     now = int(time.time()) if now is None else now
     slot = slot_at(now)
     latest = folder / "latest.json"
     ledger_file = folder / "recovery.json"
-    map_hash = digest(map_path.read_bytes().replace(b"\r\n", b"\n"))
+    map_hash = map_digest(map_path)
     revision = os.environ.get("GITHUB_SHA", "local")
     map_name, count = register_map_file(str(map_path))
     previous = None
@@ -153,21 +187,10 @@ def publish(folder, cache, *, now=None, found=False, map_path=MAP):
         check(world.turn == 0 and len(world.factions) == count, "Bad founding")
         ledger = {}
     else:
-        previous = read(latest)
-        check(previous["format"] == 1 and slot_at(previous["slot"]) == previous["slot"],
-              "Unsupported edition or clock")
-        ledger = read(ledger_file)
-        check(previous["season"] == SEASON and previous["map"] == map_hash,
-              "This save belongs to another world")
-        check(ledger["year"] == previous["year"] and previous["slot"] + INTERVAL == previous["next"],
-              "Save and publication disagree")
+        previous, ledger = read_publication(folder, map_hash)
         if now < previous["next"]:
             return None
-        world = recover(folder, cache, ledger)
-        check(world.turn == previous["year"] and world.map_name == map_name,
-              "Wrong world or checkpoint year")
-        check(observation(world) == (previous["regions"], previous["names"]),
-              "Save does not reproduce the last edition")
+        world = restore_publication(folder, cache, ledger, previous, map_name)
         draw = secrets.token_hex(32)
         advance(world, draw)
     check(set(world.regions) == set(read(map_path)["regions"]), "Map mismatch")
@@ -196,9 +219,16 @@ def publish(folder, cache, *, now=None, found=False, map_path=MAP):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("folder", type=Path)
-    parser.add_argument("--cache", type=Path, required=True)
-    parser.add_argument("--found", action="store_true", help="Create year zero in a new, empty directory")
+    parser.add_argument("--cache", type=Path)
+    modes = parser.add_mutually_exclusive_group()
+    modes.add_argument("--found", action="store_true", help="Create year zero in a new, empty directory")
+    modes.add_argument("--verify", action="store_true", help="Verify existing records without writing")
     args = parser.parse_args()
+    if args.verify:
+        print(f"Verified Orrava year {verify(args.folder)} from public records.")
+        return
+    if args.cache is None:
+        parser.error("--cache is required to publish")
     result = publish(args.folder, args.cache, found=args.found)
     year = read(args.folder / "latest.json")["year"]
     print(f"Orrava year {year}." + (" Ready to publish." if result else " Nothing due."))

@@ -4,6 +4,7 @@ Start with the [quick run](../README.md). The guides describe source behavior in
 
 ## Current guides
 
+- [Orrava live and the hourly publisher](guides/orrava.md)
 - [Running the simulation, games and saves](guides/running.md)
 - [Testing, experiments and evaluation](guides/evaluation.md)
 - [Public demo API and local startup](guides/demo_api.md)

@@ -67,6 +67,18 @@ class LivePublisherTests(unittest.TestCase):
                 if i == 3:
                     self.assertEqual(ledger["state"], ledger["anchor"])
 
+    def test_public_verification_is_read_only_even_when_overdue(self):
+        self.tick(3600)
+        self.cache.unlink()
+        with patch.object(orrava.secrets, "token_hex") as draw:
+            self.assertEqual(orrava.verify(self.folder, self.map), 1)
+            draw.assert_not_called()
+        self.assertFalse(self.cache.exists())
+        self.assertFalse((self.folder / "years/2.json").exists())
+        (self.folder / "years/1.json").write_bytes(b"{}")
+        with self.assertRaisesRegex(ValueError, "Archive"):
+            self.tick(7200)
+
     def test_refuse_to_reset_or_publish_over_corrupt_state(self):
         with self.assertRaises(ValueError):
             self.tick(0, found=True)
