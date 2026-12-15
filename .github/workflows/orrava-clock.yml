@@ -1,0 +1,70 @@
+name: Orrava clock
+run-name: Orrava clock · ${{ inputs.target }}
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: "UTC slot in Unix seconds, or start for a one-minute bootstrap"
+        type: string
+        required: true
+        default: start
+
+# One waiting clock at a time. The next run queues behind its predecessor.
+concurrency:
+  group: orrava-clock
+  cancel-in-progress: false
+
+permissions:
+  actions: write
+
+jobs:
+  tick:
+    if: github.ref == 'refs/heads/main' && github.repository == 'mcrombie/Clashvergence'
+    runs-on: ubuntu-latest
+    # GitHub enforces the timer before allocating a runner. No deployment is
+    # needed. The clock can dispatch workflows but has no access to the save.
+    environment:
+      name: ${{ inputs.target == 'start' && 'orrava-start' || 'orrava-hourly' }}
+      deployment: false
+    timeout-minutes: 5
+    steps:
+      - name: Align with the UTC slot and reject a missing timer
+        id: slot
+        env:
+          TARGET: ${{ inputs.target }}
+        run: |
+          python3 - <<'PY'
+          import datetime as dt
+          import os
+          import time
+
+          hour, offset = 3600, 17 * 60
+          target = os.environ["TARGET"]
+          if target != "start":
+              due = int(target)
+              remaining = due - time.time()
+              if due % hour != offset or remaining > 75:
+                  raise SystemExit("Invalid clock target or wait timer missing. Stopping.")
+              # The 59-minute wait leaves a short margin for runner startup.
+              if remaining > 0:
+                  time.sleep(remaining)
+
+          now = int(time.time())
+          following = ((now - offset) // hour + 1) * hour + offset
+          print("Next slot", dt.datetime.fromtimestamp(following, dt.timezone.utc))
+          with open(os.environ["GITHUB_OUTPUT"], "a") as output:
+              print(f"next={following}", file=output)
+          PY
+      - name: Queue the next hourly check before requesting publication
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NEXT: ${{ steps.slot.outputs.next }}
+        run: |
+          gh api -X POST "repos/$GITHUB_REPOSITORY/actions/workflows/orrava-clock.yml/dispatches" \
+            -f ref=main -f "inputs[target]=$NEXT"
+      - name: Ask the publisher to check the saved deadline
+        if: always() && steps.slot.outcome == 'success' && !cancelled()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api -X POST "repos/$GITHUB_REPOSITORY/actions/workflows/orrava.yml/dispatches" -f ref=main
